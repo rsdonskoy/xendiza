@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "reference": {
+    "zydis": {
+      "name": "Zydis",
+      "version": "v4.1.1",
+      "tag": "v4.1.1",
+      "revision": "a2278f1d254e492f6a6b39f6cb5d1f5d515659dc",
+      "repository": "https://github.com/zyantific/zydis",
+      "source_url": "https://github.com/zyantific/zydis/tree/v4.1.1",
+      "license": "MIT",
+      "license_file": "third_party/zydis/LICENSE",
+      "license_url": "https://github.com/zyantific/zydis/blob/v4.1.1/LICENSE",
+      "copyright": [
+        "2014-2024 Florian Bernd",
+        "2014-2024 Joel Höner"
+      ]
+    },
+    "zycore": {
+      "name": "Zycore",
+      "version": "v1.5.2",
+      "tag": "v1.5.2",
+      "revision": "0b2432ced0884fd152b471d97ecf0258ff4d859f",
+      "repository": "https://github.com/zyantific/zycore-c",
+      "source_url": "https://github.com/zyantific/zycore-c/tree/v1.5.2",
+      "license": "MIT",
+      "license_file": "test/data/zycore_LICENSE.txt",
+      "license_url": "https://github.com/zyantific/zycore-c/blob/v1.5.2/LICENSE",
+      "copyright": [
+        "2018-2024 Florian Bernd",
+        "2018-2024 Joel Höner"
+      ]
+    }
+  },
+  "decoder_tables": {
+    "path": "src/Generated/DecoderTables.inc",
+    "sha256": "b082e825cc058e8792fffdc249403ce175a373e85de0121d755b4372ddd98476"
+  },
+  "instruction_definitions": {
+    "path": "src/Generated/InstructionDefinitions.inc",
+    "sha256": "28e216a9ae3e175dfbb7c1097d8aa387c0a2953c8b168944b7f3041bbb37e10d"
+  },
+  "instruction_encodings": {
+    "path": "src/Generated/InstructionEncodings.inc",
+    "sha256": "b4b7825ed6913a7f56c0f1de8b60f671f00e07b82cdf267756c18964d081e3f9"
+  },
+  "profiles": [
+    {
+      "id": "legacy-32",
+      "machine_mode": "ZYDIS_MACHINE_MODE_LEGACY_32",
+      "stack_width": 32
+    },
+    {
+      "id": "long-64",
+      "machine_mode": "ZYDIS_MACHINE_MODE_LONG_64",
+      "stack_width": 64
+    }
+  ],
+  "normalization_version": 1,
+  "seed": 0
+}

@@ -14,8 +14,8 @@ TEST(PublicApiTest, Disasm64_Uint8Span)
 
     const auto result = xendiza::Disasm<64>(gsl::span<const uint8_t>(code));
 
-    EXPECT_EQ(result.instrId.opcode, xendiza::OpcodeId::NOP);
-    EXPECT_EQ(result.length, 1);
+    EXPECT_EQ(result.opcode(), xendiza::OpcodeId::NOP);
+    EXPECT_EQ(result.length(), 1);
 }
 
 TEST(PublicApiTest, Disasm64_ByteSpan)
@@ -24,8 +24,8 @@ TEST(PublicApiTest, Disasm64_ByteSpan)
 
     const auto result = xendiza::Disasm<64>(gsl::span<const std::byte>(code));
 
-    EXPECT_EQ(result.instrId.opcode, xendiza::OpcodeId::NOP);
-    EXPECT_EQ(result.length, 1);
+    EXPECT_EQ(result.opcode(), xendiza::OpcodeId::NOP);
+    EXPECT_EQ(result.length(), 1);
 }
 
 TEST(PublicApiTest, CAbi_Disasm64_Parity)
@@ -35,10 +35,10 @@ TEST(PublicApiTest, CAbi_Disasm64_Parity)
     const auto cpp_result = xendiza::Disasm<64>(gsl::span<const uint8_t>(code));
     const auto c_result = xendiza_disasm64(code.data(), code.size());
 
-    EXPECT_EQ(c_result.length, cpp_result.length);
-    EXPECT_EQ(c_result.opcode, static_cast<uint16_t>(cpp_result.instrId.opcode));
-    EXPECT_EQ(c_result.operand_count, cpp_result.instrId.operand_count);
-    EXPECT_EQ(c_result.operands[0], static_cast<uint16_t>(cpp_result.instrId.operands.operand[0]));
+    EXPECT_EQ(xendiza_decoded_instruction_length(c_result), cpp_result.length());
+    EXPECT_EQ(xendiza_decoded_instruction_opcode(c_result), static_cast<uint16_t>(cpp_result.opcode()));
+    EXPECT_EQ(xendiza_decoded_instruction_operand_count(c_result), cpp_result.operand_count());
+    EXPECT_EQ(xendiza_decoded_instruction_operand(c_result, 0), static_cast<uint16_t>(cpp_result.operand(0)));
 }
 
 TEST(PublicApiTest, Disasm32_Uint8Span)
@@ -47,8 +47,8 @@ TEST(PublicApiTest, Disasm32_Uint8Span)
 
     const auto result = xendiza::Disasm<32>(gsl::span<const uint8_t>(code));
 
-    EXPECT_EQ(result.instrId.opcode, xendiza::OpcodeId::NOP);
-    EXPECT_EQ(result.length, 1);
+    EXPECT_EQ(result.opcode(), xendiza::OpcodeId::NOP);
+    EXPECT_EQ(result.length(), 1);
 }
 
 TEST(PublicApiTest, Disasm32_ByteSpan)
@@ -57,8 +57,8 @@ TEST(PublicApiTest, Disasm32_ByteSpan)
 
     const auto result = xendiza::Disasm<32>(gsl::span<const std::byte>(code));
 
-    EXPECT_EQ(result.instrId.opcode, xendiza::OpcodeId::NOP);
-    EXPECT_EQ(result.length, 1);
+    EXPECT_EQ(result.opcode(), xendiza::OpcodeId::NOP);
+    EXPECT_EQ(result.length(), 1);
 }
 
 TEST(PublicApiTest, CAbi_Disasm32_Parity)
@@ -68,9 +68,9 @@ TEST(PublicApiTest, CAbi_Disasm32_Parity)
     const auto cpp_result = xendiza::Disasm<32>(gsl::span<const uint8_t>(code));
     const auto c_result = xendiza_disasm32(code.data(), code.size());
 
-    EXPECT_EQ(c_result.length, cpp_result.length);
-    EXPECT_EQ(c_result.opcode, static_cast<uint16_t>(cpp_result.instrId.opcode));
-    EXPECT_EQ(c_result.operand_count, cpp_result.instrId.operand_count);
-    EXPECT_EQ(c_result.operands[0], static_cast<uint16_t>(cpp_result.instrId.operands.operand[0]));
+    EXPECT_EQ(xendiza_decoded_instruction_length(c_result), cpp_result.length());
+    EXPECT_EQ(xendiza_decoded_instruction_opcode(c_result), static_cast<uint16_t>(cpp_result.opcode()));
+    EXPECT_EQ(xendiza_decoded_instruction_operand_count(c_result), cpp_result.operand_count());
+    EXPECT_EQ(xendiza_decoded_instruction_operand(c_result, 0), static_cast<uint16_t>(cpp_result.operand(0)));
 }
 

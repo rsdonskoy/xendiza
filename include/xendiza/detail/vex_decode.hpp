@@ -25,8 +25,8 @@ enum class VexTrailingRole : uint8_t {
 struct VexOpForm {
     OpcodeId opcode;
     uint8_t operand_count;
-    std::array<Operand, 4> operands;      // register form (or the only form)
-    std::array<Operand, 4> mem_operands;  // memory form; ignored unless shape == Mem/Both
+    std::array<Operand, kMaxOperands> operands;      // register form (or the only form)
+    std::array<Operand, kMaxOperands> mem_operands;  // memory form; ignored unless shape == Mem/Both
     uint8_t mem_operand_count;
     VexModrmShape shape;
     uint8_t trailing_size;
@@ -83,7 +83,7 @@ struct VexDecodeResult {
 // the descriptor interpretation cascade.
 struct VexResolvedForm {
     OpcodeId opcode;                   // Final mnemonic after W/mem overrides.
-    std::array<Operand, 4> operands;   // Concrete operand pattern for the variant.
+    std::array<Operand, kMaxOperands> operands;   // Concrete operand pattern for the variant.
     uint8_t operand_count;
     uint8_t trailing_size;
     VexTrailingRole trailing_role;

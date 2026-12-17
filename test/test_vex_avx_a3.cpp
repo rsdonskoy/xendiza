@@ -31,12 +31,12 @@ TEST(VexA3, Vpgatherdd128)
     // scale=0, index=010 (XMM2), base=101 + disp32.
     std::array<uint8_t, 16> code{ 0xC4, 0xE2, 0x71, 0x90, 0x04, 0x15, 0x00, 0x00, 0x00, 0x00 };
     auto r = Disasm64(code, 10);
-    EXPECT_EQ(r.instrId.opcode, OpcodeId::VPGATHERDD);
-    EXPECT_EQ(r.length, 10);
-    EXPECT_EQ(r.instrId.operand_count, 3);
-    EXPECT_EQ(r.instrId.operands.operand[0], Operand::xmm);
-    EXPECT_EQ(r.instrId.operands.operand[1], Operand::m32_vsib);
-    EXPECT_EQ(r.instrId.operands.operand[2], Operand::xmm);
+    EXPECT_EQ(r.opcode(), OpcodeId::VPGATHERDD);
+    EXPECT_EQ(r.length(), 10);
+    EXPECT_EQ(r.operand_count(), 3);
+    EXPECT_EQ(r.operand(0), Operand::xmm);
+    EXPECT_EQ(r.operand(1), Operand::m32_vsib);
+    EXPECT_EQ(r.operand(2), Operand::xmm);
 }
 
 TEST(VexA3, Vpgatherdq256)
@@ -48,12 +48,12 @@ TEST(VexA3, Vpgatherdq256)
     // SIB=15 (scale=0, index=010 XMM2, base=101)
     std::array<uint8_t, 16> code{ 0xC4, 0xE2, 0xF5, 0x90, 0x04, 0x15, 0x00, 0x00, 0x00, 0x00 };
     auto r = Disasm64(code, 10);
-    EXPECT_EQ(r.instrId.opcode, OpcodeId::VPGATHERDQ);
-    EXPECT_EQ(r.length, 10);
-    EXPECT_EQ(r.instrId.operand_count, 3);
-    EXPECT_EQ(r.instrId.operands.operand[0], Operand::ymm);
-    EXPECT_EQ(r.instrId.operands.operand[1], Operand::m64_vsib);
-    EXPECT_EQ(r.instrId.operands.operand[2], Operand::ymm);
+    EXPECT_EQ(r.opcode(), OpcodeId::VPGATHERDQ);
+    EXPECT_EQ(r.length(), 10);
+    EXPECT_EQ(r.operand_count(), 3);
+    EXPECT_EQ(r.operand(0), Operand::ymm);
+    EXPECT_EQ(r.operand(1), Operand::m64_vsib);
+    EXPECT_EQ(r.operand(2), Operand::ymm);
 }
 
 TEST(VexA3, Vgatherdps256)
@@ -62,11 +62,11 @@ TEST(VexA3, Vgatherdps256)
     // VGATHERDPS ymm0, m32_vsib, ymm1
     std::array<uint8_t, 16> code{ 0xC4, 0xE2, 0x75, 0x92, 0x04, 0x15, 0x00, 0x00, 0x00, 0x00 };
     auto r = Disasm64(code, 10);
-    EXPECT_EQ(r.instrId.opcode, OpcodeId::VGATHERDPS);
-    EXPECT_EQ(r.length, 10);
-    EXPECT_EQ(r.instrId.operand_count, 3);
-    EXPECT_EQ(r.instrId.operands.operand[1], Operand::m32_vsib);
-    EXPECT_EQ(r.instrId.operands.operand[2], Operand::ymm);
+    EXPECT_EQ(r.opcode(), OpcodeId::VGATHERDPS);
+    EXPECT_EQ(r.length(), 10);
+    EXPECT_EQ(r.operand_count(), 3);
+    EXPECT_EQ(r.operand(1), Operand::m32_vsib);
+    EXPECT_EQ(r.operand(2), Operand::ymm);
 }
 
 TEST(VexA3, Vgatherqpd128)
@@ -75,11 +75,11 @@ TEST(VexA3, Vgatherqpd128)
     // VGATHERQPD xmm0, m64_vsib, xmm1 (W=1)
     std::array<uint8_t, 16> code{ 0xC4, 0xE2, 0xB1, 0x93, 0x04, 0x15, 0x00, 0x00, 0x00, 0x00 };
     auto r = Disasm64(code, 10);
-    EXPECT_EQ(r.instrId.opcode, OpcodeId::VGATHERQPD);
-    EXPECT_EQ(r.length, 10);
-    EXPECT_EQ(r.instrId.operand_count, 3);
-    EXPECT_EQ(r.instrId.operands.operand[1], Operand::m64_vsib);
-    EXPECT_EQ(r.instrId.operands.operand[2], Operand::xmm);
+    EXPECT_EQ(r.opcode(), OpcodeId::VGATHERQPD);
+    EXPECT_EQ(r.length(), 10);
+    EXPECT_EQ(r.operand_count(), 3);
+    EXPECT_EQ(r.operand(1), Operand::m64_vsib);
+    EXPECT_EQ(r.operand(2), Operand::xmm);
 }
 
 TEST(VexA3, Vpgatherqd256MixedWidth)
@@ -88,12 +88,12 @@ TEST(VexA3, Vpgatherqd256MixedWidth)
     // mask = xmm1 -> vvvv=0xE, byte3 = 0x71 (W=0, vvvv=E, L=1, pp=1).
     std::array<uint8_t, 16> code{ 0xC4, 0xE2, 0x71, 0x91, 0x04, 0x15, 0x00, 0x00, 0x00, 0x00 };
     auto r = Disasm64(code, 10);
-    EXPECT_EQ(r.instrId.opcode, OpcodeId::VPGATHERQD);
-    EXPECT_EQ(r.length, 10);
-    EXPECT_EQ(r.instrId.operand_count, 3);
-    EXPECT_EQ(r.instrId.operands.operand[0], Operand::xmm);
-    EXPECT_EQ(r.instrId.operands.operand[1], Operand::m32_vsib);
-    EXPECT_EQ(r.instrId.operands.operand[2], Operand::xmm);
+    EXPECT_EQ(r.opcode(), OpcodeId::VPGATHERQD);
+    EXPECT_EQ(r.length(), 10);
+    EXPECT_EQ(r.operand_count(), 3);
+    EXPECT_EQ(r.operand(0), Operand::xmm);
+    EXPECT_EQ(r.operand(1), Operand::m32_vsib);
+    EXPECT_EQ(r.operand(2), Operand::xmm);
 }
 
 TEST(VexA3, GatherOverlapDestMask)
@@ -104,7 +104,7 @@ TEST(VexA3, GatherOverlapDestMask)
     // SIB=15 (index=2) so only dest/mask overlap is checked.
     std::array<uint8_t, 16> code{ 0xC4, 0xE2, 0x79, 0x90, 0x04, 0x15, 0x00, 0x00, 0x00, 0x00 };
     auto r = Disasm64(code, 10);
-    EXPECT_EQ(r.instrId.opcode, OpcodeId::INVALID_OPCODE);
+    EXPECT_EQ(r.opcode(), OpcodeId::INVALID_OPCODE);
 }
 
 TEST(VexA3, GatherOverlapDestIndex)
@@ -115,7 +115,7 @@ TEST(VexA3, GatherOverlapDestIndex)
     // SIB: index=0 (XMM0/YMM0), scale=0, base=101 -> 0x05
     std::array<uint8_t, 16> code{ 0xC4, 0xE2, 0x71, 0x90, 0x04, 0x05, 0x00, 0x00, 0x00, 0x00 };
     auto r = Disasm64(code, 10);
-    EXPECT_EQ(r.instrId.opcode, OpcodeId::INVALID_OPCODE);
+    EXPECT_EQ(r.opcode(), OpcodeId::INVALID_OPCODE);
 }
 
 TEST(VexA3, GatherOverlapMaskIndex)
@@ -126,7 +126,7 @@ TEST(VexA3, GatherOverlapMaskIndex)
     // SIB index=0, base=101 -> 0x05
     std::array<uint8_t, 16> code{ 0xC4, 0xE2, 0x79, 0x90, 0x14, 0x05, 0x00, 0x00, 0x00, 0x00 };
     auto r = Disasm64(code, 10);
-    EXPECT_EQ(r.instrId.opcode, OpcodeId::INVALID_OPCODE);
+    EXPECT_EQ(r.opcode(), OpcodeId::INVALID_OPCODE);
 }
 
 TEST(VexA3, GatherNoSib)
@@ -134,7 +134,7 @@ TEST(VexA3, GatherNoSib)
     // modrm rm=101 (no SIB) should be undefined for gather.
     std::array<uint8_t, 16> code{ 0xC4, 0xE2, 0x71, 0x90, 0x05, 0x00, 0x00, 0x00, 0x00 };
     auto r = Disasm64(code, 9);
-    EXPECT_EQ(r.instrId.opcode, OpcodeId::INVALID_OPCODE);
+    EXPECT_EQ(r.opcode(), OpcodeId::INVALID_OPCODE);
 }
 
 TEST(VexA3, GatherIndexLowBits100UsesVexX)
@@ -145,10 +145,10 @@ TEST(VexA3, GatherIndexLowBits100UsesVexX)
     // In 32-bit mode C4 with X=0 falls back to LES because the second byte's
     // mod bits are not 11; the extended vector index is therefore x64-only.
     const auto r = Disasm64(valid, 10);
-    EXPECT_EQ(r.instrId.opcode, OpcodeId::VPGATHERDD);
-    EXPECT_EQ(r.length, 10);
+    EXPECT_EQ(r.opcode(), OpcodeId::VPGATHERDD);
+    EXPECT_EQ(r.length(), 10);
     for (const auto& r : { Disasm32(invalid, 10), Disasm64(invalid, 10) }) {
-        EXPECT_EQ(r.length, static_cast<uint8_t>(ErrorCode::UNDEFINED_INSTRUCTION));
+        EXPECT_EQ(r.error(), ErrorCode::UNDEFINED_INSTRUCTION);
     }
 }
 

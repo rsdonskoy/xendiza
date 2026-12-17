@@ -21,7 +21,7 @@ using namespace xendiza::detail;
 
 namespace {
 
-constexpr uint8_t kUndefined = static_cast<uint8_t>(ErrorCode::UNDEFINED_INSTRUCTION);
+constexpr auto kUndefined = ErrorCode::UNDEFINED_INSTRUCTION;
 
 template <typename TraitsT, size_t N>
 auto DisasmOffset(const std::array<uint8_t, N>& buf, const size_t offset, const size_t len)
@@ -46,36 +46,36 @@ void ExpectUniformRow(const uint8_t opcode2, const OpcodeId mnemonic)
 {
     {
         const auto r = D64({ 0x66, 0x0F, opcode2, 0xC1 }, 4);
-        EXPECT_EQ(r.length, 4) << int(opcode2);
-        EXPECT_EQ(r.instrId.opcode, mnemonic) << int(opcode2);
-        EXPECT_EQ(r.instrId.operand_count, 2);
-        EXPECT_EQ(r.instrId.operands.operand[0], Operand::xmm);
-        EXPECT_EQ(r.instrId.operands.operand[1], Operand::xmm);
+        EXPECT_EQ(r.length(), 4) << int(opcode2);
+        EXPECT_EQ(r.opcode(), mnemonic) << int(opcode2);
+        EXPECT_EQ(r.operand_count(), 2);
+        EXPECT_EQ(r.operand(0), Operand::xmm);
+        EXPECT_EQ(r.operand(1), Operand::xmm);
     }
     {
         const auto r = D64({ 0x66, 0x0F, opcode2, 0x00 }, 4); // [rax]
-        EXPECT_EQ(r.length, 4) << int(opcode2);
-        EXPECT_EQ(r.instrId.opcode, mnemonic) << int(opcode2);
-        EXPECT_EQ(r.instrId.operands.operand[1], Operand::m128);
+        EXPECT_EQ(r.length(), 4) << int(opcode2);
+        EXPECT_EQ(r.opcode(), mnemonic) << int(opcode2);
+        EXPECT_EQ(r.operand(1), Operand::m128);
     }
     {
         // SIB + disp8: the operand stays the abstract m128 class (the SIMD
         // path has no stack-marker resolution); the case pins SIB length
         // accounting (prefix + op2 + modrm + sib + disp8 = 6).
         const auto r = D64({ 0x66, 0x0F, opcode2, 0x44, 0x24, 0x08 }, 6); // [rsp+8] SIB
-        EXPECT_EQ(r.length, 6) << int(opcode2);
-        EXPECT_EQ(r.instrId.opcode, mnemonic) << int(opcode2);
-        EXPECT_EQ(r.instrId.operands.operand[1], Operand::m128) << int(opcode2);
+        EXPECT_EQ(r.length(), 6) << int(opcode2);
+        EXPECT_EQ(r.opcode(), mnemonic) << int(opcode2);
+        EXPECT_EQ(r.operand(1), Operand::m128) << int(opcode2);
     }
     // The no-66 MMX form is strictly rejected.
     const auto mmx = D64({ 0x0F, opcode2, 0xC1 }, 3);
-    EXPECT_EQ(mmx.length, kUndefined) << "MMX form of " << int(opcode2);
+    EXPECT_EQ(mmx.error(), kUndefined) << "MMX form of " << int(opcode2);
 }
 
 void ExpectUndefined(const DecodedInstruction& r)
 {
-    EXPECT_EQ(r.length, kUndefined);
-    EXPECT_EQ(r.instrId.opcode, OpcodeId::INVALID_OPCODE);
+    EXPECT_EQ(r.error(), kUndefined);
+    EXPECT_EQ(r.opcode(), OpcodeId::INVALID_OPCODE);
 }
 
 } // namespace
@@ -119,30 +119,30 @@ TEST(SimdM4Test, StoreDirection_0F7F)
 {
     {
         const auto r = D64({ 0x66, 0x0F, 0x7F, 0xC1 }, 4);
-        EXPECT_EQ(r.length, 4);
-        EXPECT_EQ(r.instrId.opcode, OpcodeId::MOVDQA);
-        EXPECT_EQ(r.instrId.operands.operand[0], Operand::xmm);
-        EXPECT_EQ(r.instrId.operands.operand[1], Operand::xmm);
+        EXPECT_EQ(r.length(), 4);
+        EXPECT_EQ(r.opcode(), OpcodeId::MOVDQA);
+        EXPECT_EQ(r.operand(0), Operand::xmm);
+        EXPECT_EQ(r.operand(1), Operand::xmm);
     }
     {
         const auto r = D64({ 0x66, 0x0F, 0x7F, 0x00 }, 4);
-        EXPECT_EQ(r.length, 4);
-        EXPECT_EQ(r.instrId.opcode, OpcodeId::MOVDQA);
-        EXPECT_EQ(r.instrId.operands.operand[0], Operand::m128);
-        EXPECT_EQ(r.instrId.operands.operand[1], Operand::xmm);
+        EXPECT_EQ(r.length(), 4);
+        EXPECT_EQ(r.opcode(), OpcodeId::MOVDQA);
+        EXPECT_EQ(r.operand(0), Operand::m128);
+        EXPECT_EQ(r.operand(1), Operand::xmm);
     }
     {
         const auto r = D64({ 0xF3, 0x0F, 0x6F, 0x00 }, 4); // spec: MOVDQU load
-        EXPECT_EQ(r.length, 4);
-        EXPECT_EQ(r.instrId.opcode, OpcodeId::MOVDQU);
-        EXPECT_EQ(r.instrId.operands.operand[1], Operand::m128);
+        EXPECT_EQ(r.length(), 4);
+        EXPECT_EQ(r.opcode(), OpcodeId::MOVDQU);
+        EXPECT_EQ(r.operand(1), Operand::m128);
     }
     {
         const auto r = D64({ 0xF3, 0x0F, 0x7F, 0x00 }, 4); // MOVDQU store
-        EXPECT_EQ(r.length, 4);
-        EXPECT_EQ(r.instrId.opcode, OpcodeId::MOVDQU);
-        EXPECT_EQ(r.instrId.operands.operand[0], Operand::m128);
-        EXPECT_EQ(r.instrId.operands.operand[1], Operand::xmm);
+        EXPECT_EQ(r.length(), 4);
+        EXPECT_EQ(r.opcode(), OpcodeId::MOVDQU);
+        EXPECT_EQ(r.operand(0), Operand::m128);
+        EXPECT_EQ(r.operand(1), Operand::xmm);
     }
     // MMX forms of the block moves are rejected.
     ExpectUndefined(D64({ 0x0F, 0x6F, 0xC1 }, 3));
@@ -155,10 +155,10 @@ TEST(SimdM4Test, BlockException_E7_MemoryDestinationOnly)
 {
     {
         const auto r = D64({ 0x66, 0x0F, 0xE7, 0x00 }, 4);
-        EXPECT_EQ(r.length, 4);
-        EXPECT_EQ(r.instrId.opcode, OpcodeId::MOVNTDQ);
-        EXPECT_EQ(r.instrId.operands.operand[0], Operand::m128);
-        EXPECT_EQ(r.instrId.operands.operand[1], Operand::xmm);
+        EXPECT_EQ(r.length(), 4);
+        EXPECT_EQ(r.opcode(), OpcodeId::MOVNTDQ);
+        EXPECT_EQ(r.operand(0), Operand::m128);
+        EXPECT_EQ(r.operand(1), Operand::xmm);
     }
     ExpectUndefined(D64({ 0x66, 0x0F, 0xE7, 0xC1 }, 4)); // reg form rejected
 }
@@ -169,10 +169,10 @@ TEST(SimdM4Test, BlockException_F0_Lddqu)
 {
     {
         const auto r = D64({ 0xF2, 0x0F, 0xF0, 0x00 }, 4);
-        EXPECT_EQ(r.length, 4);
-        EXPECT_EQ(r.instrId.opcode, OpcodeId::LDDQU);
-        EXPECT_EQ(r.instrId.operands.operand[0], Operand::xmm);
-        EXPECT_EQ(r.instrId.operands.operand[1], Operand::m128);
+        EXPECT_EQ(r.length(), 4);
+        EXPECT_EQ(r.opcode(), OpcodeId::LDDQU);
+        EXPECT_EQ(r.operand(0), Operand::xmm);
+        EXPECT_EQ(r.operand(1), Operand::m128);
     }
     ExpectUndefined(D64({ 0xF2, 0x0F, 0xF0, 0xC1 }, 4)); // register form (#UD)
     ExpectUndefined(D64({ 0x66, 0x0F, 0xF0, 0xC1 }, 4));
@@ -195,8 +195,8 @@ TEST(SimdM4Test, MmxOperandD6Variants_Rejected)
     ExpectUndefined(D64({ 0xF3, 0x0F, 0xD6, 0xC1 }, 4));
     {
         const auto r = D64({ 0x66, 0x0F, 0xD6, 0x00 }, 4);
-        EXPECT_EQ(r.length, 4);
-        EXPECT_EQ(r.instrId.opcode, OpcodeId::MOVQ);
+        EXPECT_EQ(r.length(), 4);
+        EXPECT_EQ(r.opcode(), OpcodeId::MOVQ);
     }
 }
 
@@ -206,20 +206,20 @@ TEST(SimdM4Test, Mode32Parity)
     {
         const std::array<uint8_t, 8> buf = { 0x66, 0x66, 0x0F, 0x6F, 0x00, 0x90, 0x90, 0x90 };
         const auto r = DisasmOffset<X86Traits>(buf, 1, 4);
-        EXPECT_EQ(r.length, 4);
-        EXPECT_EQ(r.instrId.opcode, OpcodeId::MOVDQA);
-        EXPECT_EQ(r.instrId.operands.operand[1], Operand::m128);
+        EXPECT_EQ(r.length(), 4);
+        EXPECT_EQ(r.opcode(), OpcodeId::MOVDQA);
+        EXPECT_EQ(r.operand(1), Operand::m128);
     }
     {
         const std::array<uint8_t, 8> buf = { 0x0F, 0x6F, 0xC1, 0x90, 0x90, 0x90, 0x90, 0x90 };
         const auto r = DisasmOffset<X86Traits>(buf, 0, 3);
-        EXPECT_EQ(r.length, kUndefined); // MMX rejected in both modes
+        EXPECT_EQ(r.error(), kUndefined); // MMX rejected in both modes
     }
     {
         const std::array<uint8_t, 8> buf = { 0x66, 0x66, 0x0F, 0x7F, 0x00, 0x90, 0x90, 0x90 };
         const auto r = DisasmOffset<X86Traits>(buf, 1, 4);
-        EXPECT_EQ(r.length, 4);
-        EXPECT_EQ(r.instrId.opcode, OpcodeId::MOVDQA);
-        EXPECT_EQ(r.instrId.operands.operand[0], Operand::m128);
+        EXPECT_EQ(r.length(), 4);
+        EXPECT_EQ(r.opcode(), OpcodeId::MOVDQA);
+        EXPECT_EQ(r.operand(0), Operand::m128);
     }
 }

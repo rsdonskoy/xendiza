@@ -21,8 +21,8 @@ using namespace xendiza::detail;
 
 namespace {
 
-constexpr uint8_t kUndefined = static_cast<uint8_t>(ErrorCode::UNDEFINED_INSTRUCTION);
-constexpr uint8_t kInsufficient = static_cast<uint8_t>(ErrorCode::INSUFFICIENT_BUFFER);
+constexpr auto kUndefined = ErrorCode::UNDEFINED_INSTRUCTION;
+constexpr auto kInsufficient = ErrorCode::INSUFFICIENT_BUFFER;
 
 template <typename TraitsT, size_t N>
 auto DisasmOffset(const std::array<uint8_t, N>& buf, const size_t offset, const size_t len)
@@ -49,14 +49,14 @@ auto D32(const std::array<uint8_t, N>& buf, const size_t len) -> DecodedInstruct
 
 void ExpectUndefined(const DecodedInstruction& r)
 {
-    EXPECT_EQ(r.length, kUndefined);
-    EXPECT_EQ(r.instrId.opcode, OpcodeId::INVALID_OPCODE);
+    EXPECT_EQ(r.error(), kUndefined);
+    EXPECT_EQ(r.opcode(), OpcodeId::INVALID_OPCODE);
 }
 
 void ExpectInsufficient(const DecodedInstruction& r)
 {
-    EXPECT_EQ(r.length, kInsufficient);
-    EXPECT_EQ(r.instrId.opcode, OpcodeId::INVALID_OPCODE);
+    EXPECT_EQ(r.error(), kInsufficient);
+    EXPECT_EQ(r.opcode(), OpcodeId::INVALID_OPCODE);
 }
 
 // One uniform 66-mandatory 0F 38 row: 66 0F 38 op /r decodes {xmm, xmm} (reg)
@@ -65,24 +65,24 @@ void ExpectPacked38Row(const uint8_t opcode3, const OpcodeId mnemonic)
 {
     {
         const auto r = D64({ 0x66, 0x0F, 0x38, opcode3, 0xC1 }, 5);
-        EXPECT_EQ(r.length, 5) << int(opcode3);
-        EXPECT_EQ(r.instrId.opcode, mnemonic) << int(opcode3);
-        EXPECT_EQ(r.instrId.operand_count, 2);
-        EXPECT_EQ(r.instrId.operands.operand[0], Operand::xmm);
-        EXPECT_EQ(r.instrId.operands.operand[1], Operand::xmm);
+        EXPECT_EQ(r.length(), 5) << int(opcode3);
+        EXPECT_EQ(r.opcode(), mnemonic) << int(opcode3);
+        EXPECT_EQ(r.operand_count(), 2);
+        EXPECT_EQ(r.operand(0), Operand::xmm);
+        EXPECT_EQ(r.operand(1), Operand::xmm);
     }
     {
         const auto r = D64({ 0x66, 0x0F, 0x38, opcode3, 0x00 }, 5); // [rax]
-        EXPECT_EQ(r.length, 5) << int(opcode3);
-        EXPECT_EQ(r.instrId.opcode, mnemonic) << int(opcode3);
-        EXPECT_EQ(r.instrId.operands.operand[1], Operand::m128);
+        EXPECT_EQ(r.length(), 5) << int(opcode3);
+        EXPECT_EQ(r.opcode(), mnemonic) << int(opcode3);
+        EXPECT_EQ(r.operand(1), Operand::m128);
     }
     {
         // SIB + disp8 length accounting: prefix + 0F + 38 + op3 + modrm + sib
         // + disp8 = 7.
         const auto r = D64({ 0x66, 0x0F, 0x38, opcode3, 0x44, 0x24, 0x08 }, 7);
-        EXPECT_EQ(r.length, 7) << int(opcode3);
-        EXPECT_EQ(r.instrId.opcode, mnemonic) << int(opcode3);
+        EXPECT_EQ(r.length(), 7) << int(opcode3);
+        EXPECT_EQ(r.opcode(), mnemonic) << int(opcode3);
     }
     ExpectUndefined(D64({ 0x0F, 0x38, opcode3, 0xC1 }, 4));      // MMX form
     ExpectUndefined(D64({ 0xF3, 0x0F, 0x38, opcode3, 0xC1 }, 5)); // F3 absent
@@ -141,11 +141,11 @@ TEST(SimdM5bTest, Sse41_PmovsxPmovzx_MemoryClasses)
     };
     for (const auto [op3, mem] : rows) {
         const auto r = D64({ 0x66, 0x0F, 0x38, op3, 0x00 }, 5); // [rax]
-        EXPECT_EQ(r.length, 5) << int(op3);
-        EXPECT_EQ(r.instrId.operands.operand[1], mem) << int(op3);
+        EXPECT_EQ(r.length(), 5) << int(op3);
+        EXPECT_EQ(r.operand(1), mem) << int(op3);
         const auto reg = D64({ 0x66, 0x0F, 0x38, op3, 0xC1 }, 5);
-        EXPECT_EQ(reg.length, 5) << int(op3);
-        EXPECT_EQ(reg.instrId.operands.operand[1], Operand::xmm) << int(op3);
+        EXPECT_EQ(reg.length(), 5) << int(op3);
+        EXPECT_EQ(reg.operand(1), Operand::xmm) << int(op3);
     }
 }
 
@@ -155,10 +155,10 @@ TEST(SimdM5bTest, Movntdqa_MemorySourceOnly)
     // Spec: memory form decodes; register form (mod=11) is undefined.
     {
         const auto r = D64({ 0x66, 0x0F, 0x38, 0x2A, 0x00 }, 5);
-        EXPECT_EQ(r.length, 5);
-        EXPECT_EQ(r.instrId.opcode, OpcodeId::MOVNTDQA);
-        EXPECT_EQ(r.instrId.operands.operand[0], Operand::xmm);
-        EXPECT_EQ(r.instrId.operands.operand[1], Operand::m128);
+        EXPECT_EQ(r.length(), 5);
+        EXPECT_EQ(r.opcode(), OpcodeId::MOVNTDQA);
+        EXPECT_EQ(r.operand(0), Operand::xmm);
+        EXPECT_EQ(r.operand(1), Operand::m128);
     }
     ExpectUndefined(D64({ 0x66, 0x0F, 0x38, 0x2A, 0xC1 }, 5)); // mod=11
     ExpectUndefined(D64({ 0x0F, 0x38, 0x2A, 0x00 }, 4));       // MMX form
@@ -188,17 +188,17 @@ TEST(SimdM5bTest, Pmuldq_RegAndMem)
     // 32-bit mode register form.
     constexpr std::array<uint8_t, 8> buf = { 0x90, 0x66, 0x0F, 0x38, 0x28, 0xC1, 0x90, 0x90 };
     const auto r = DisasmOffset<X86Traits>(buf, 1, 5);
-    EXPECT_EQ(r.length, 5);
-    EXPECT_EQ(r.instrId.opcode, OpcodeId::PMULDQ);
-    EXPECT_EQ(r.instrId.operands.operand[0], Operand::xmm);
-    EXPECT_EQ(r.instrId.operands.operand[1], Operand::xmm);
+    EXPECT_EQ(r.length(), 5);
+    EXPECT_EQ(r.opcode(), OpcodeId::PMULDQ);
+    EXPECT_EQ(r.operand(0), Operand::xmm);
+    EXPECT_EQ(r.operand(1), Operand::xmm);
 
     constexpr std::array<uint8_t, 5> mem = { 0x66, 0x0F, 0x38, 0x28, 0x00 };
     const auto memory = D32(mem, mem.size());
-    EXPECT_EQ(memory.length, mem.size());
-    EXPECT_EQ(memory.instrId.opcode, OpcodeId::PMULDQ);
-    EXPECT_EQ(memory.instrId.operands.operand[0], Operand::xmm);
-    EXPECT_EQ(memory.instrId.operands.operand[1], Operand::m128);
+    EXPECT_EQ(memory.length(), mem.size());
+    EXPECT_EQ(memory.opcode(), OpcodeId::PMULDQ);
+    EXPECT_EQ(memory.operand(0), Operand::xmm);
+    EXPECT_EQ(memory.operand(1), Operand::m128);
 }
 
 // LOCK (F0h) is #UD on every 0F 38/0F 3A row (SDM exception tables). Pinned
@@ -216,7 +216,7 @@ TEST(SimdM5bTest, LockPrefix_Rejected_AllRows)
     // 32-bit parity (memory form).
     constexpr std::array<uint8_t, 8> buf = { 0xF0, 0x0F, 0x38, 0xF0, 0x00, 0x90, 0x90, 0x90 };
     const auto r = DisasmOffset<X86Traits>(buf, 0, 5);
-    EXPECT_EQ(r.length, kUndefined);
+    EXPECT_EQ(r.error(), kUndefined);
 }
 
 // ADCX/ADOX (38 F6/F7) are excluded by the design: every prefix form is
@@ -246,39 +246,39 @@ TEST(SimdM5bTest, Movbe_LoadStore_SizeForms)
     {
         constexpr std::array<uint8_t, 8> buf = { 0x0F, 0x38, 0xF0, 0x05, 0x34, 0x12, 0x78, 0x56 };
         const auto r = D32(buf, 8);
-        EXPECT_EQ(r.length, 8);
-        EXPECT_EQ(r.instrId.opcode, OpcodeId::MOVBE);
-        EXPECT_EQ(r.instrId.operands.operand[0], Operand::r32);
-        EXPECT_EQ(r.instrId.operands.operand[1], Operand::m32);
+        EXPECT_EQ(r.length(), 8);
+        EXPECT_EQ(r.opcode(), OpcodeId::MOVBE);
+        EXPECT_EQ(r.operand(0), Operand::r32);
+        EXPECT_EQ(r.operand(1), Operand::m32);
     }
     // Spec: 66 0F 38 F1 05 disp32 in 32-bit mode → MOVBE m16, r16, length 9.
     {
         constexpr std::array<uint8_t, 9> buf = { 0x66, 0x0F, 0x38, 0xF1, 0x05, 0x34, 0x12, 0x78, 0x56 };
         const auto r = D32(buf, 9);
-        EXPECT_EQ(r.length, 9);
-        EXPECT_EQ(r.instrId.opcode, OpcodeId::MOVBE);
-        EXPECT_EQ(r.instrId.operands.operand[0], Operand::m16);
-        EXPECT_EQ(r.instrId.operands.operand[1], Operand::r16);
+        EXPECT_EQ(r.length(), 9);
+        EXPECT_EQ(r.opcode(), OpcodeId::MOVBE);
+        EXPECT_EQ(r.operand(0), Operand::m16);
+        EXPECT_EQ(r.operand(1), Operand::r16);
     }
     // 64-bit unprefixed load/store: r32/m32 both directions.
     {
         const auto load = D64({ 0x0F, 0x38, 0xF0, 0x00 }, 4);
-        EXPECT_EQ(load.length, 4);
-        EXPECT_EQ(load.instrId.opcode, OpcodeId::MOVBE);
-        EXPECT_EQ(load.instrId.operands.operand[0], Operand::r32);
-        EXPECT_EQ(load.instrId.operands.operand[1], Operand::m32);
+        EXPECT_EQ(load.length(), 4);
+        EXPECT_EQ(load.opcode(), OpcodeId::MOVBE);
+        EXPECT_EQ(load.operand(0), Operand::r32);
+        EXPECT_EQ(load.operand(1), Operand::m32);
         const auto store = D64({ 0x0F, 0x38, 0xF1, 0x00 }, 4);
-        EXPECT_EQ(store.length, 4);
-        EXPECT_EQ(store.instrId.opcode, OpcodeId::MOVBE);
-        EXPECT_EQ(store.instrId.operands.operand[0], Operand::m32);
-        EXPECT_EQ(store.instrId.operands.operand[1], Operand::r32);
+        EXPECT_EQ(store.length(), 4);
+        EXPECT_EQ(store.opcode(), OpcodeId::MOVBE);
+        EXPECT_EQ(store.operand(0), Operand::m32);
+        EXPECT_EQ(store.operand(1), Operand::r32);
     }
     // 66 without REX in 64-bit mode selects the 16-bit forms.
     {
         const auto load = D64({ 0x66, 0x0F, 0x38, 0xF0, 0x00 }, 5);
-        EXPECT_EQ(load.length, 5);
-        EXPECT_EQ(load.instrId.operands.operand[0], Operand::r16);
-        EXPECT_EQ(load.instrId.operands.operand[1], Operand::m16);
+        EXPECT_EQ(load.length(), 5);
+        EXPECT_EQ(load.operand(0), Operand::r16);
+        EXPECT_EQ(load.operand(1), Operand::m16);
     }
 }
 
@@ -298,16 +298,16 @@ TEST(SimdM5bTest, Movbe_RexW_Precedence)
     // (REX.W takes precedence over 66h).
     {
         const auto r = D64({ 0x66, 0x48, 0x0F, 0x38, 0xF1, 0x00 }, 6);
-        EXPECT_EQ(r.length, 6);
-        EXPECT_EQ(r.instrId.opcode, OpcodeId::MOVBE);
-        EXPECT_EQ(r.instrId.operands.operand[0], Operand::m64);
-        EXPECT_EQ(r.instrId.operands.operand[1], Operand::r64);
+        EXPECT_EQ(r.length(), 6);
+        EXPECT_EQ(r.opcode(), OpcodeId::MOVBE);
+        EXPECT_EQ(r.operand(0), Operand::m64);
+        EXPECT_EQ(r.operand(1), Operand::r64);
     }
     {
         const auto r = D64({ 0x48, 0x0F, 0x38, 0xF0, 0x00 }, 5); // REX.W load
-        EXPECT_EQ(r.length, 5);
-        EXPECT_EQ(r.instrId.operands.operand[0], Operand::r64);
-        EXPECT_EQ(r.instrId.operands.operand[1], Operand::m64);
+        EXPECT_EQ(r.length(), 5);
+        EXPECT_EQ(r.operand(0), Operand::r64);
+        EXPECT_EQ(r.operand(1), Operand::m64);
     }
     // F3 on the MOVBE bytes is undefined.
     ExpectUndefined(D64({ 0xF3, 0x0F, 0x38, 0xF0, 0x00 }, 5));
@@ -320,42 +320,42 @@ TEST(SimdM5bTest, Crc32_R32_Forms_BothModes)
     // 64-bit: F2 0F 38 F0 (r/m8) and F2 0F 38 F1 (r/m32), reg + mem forms.
     {
         const auto r = D64({ 0xF2, 0x0F, 0x38, 0xF0, 0xC3 }, 5);
-        EXPECT_EQ(r.length, 5);
-        EXPECT_EQ(r.instrId.opcode, OpcodeId::CRC32);
-        EXPECT_EQ(r.instrId.operands.operand[0], Operand::r32);
-        EXPECT_EQ(r.instrId.operands.operand[1], Operand::r8);
+        EXPECT_EQ(r.length(), 5);
+        EXPECT_EQ(r.opcode(), OpcodeId::CRC32);
+        EXPECT_EQ(r.operand(0), Operand::r32);
+        EXPECT_EQ(r.operand(1), Operand::r8);
     }
     // Capstone cross-check vector: F2 0F 38 F0 43 04 → CRC32 r32, m8 (+disp8).
     {
         const auto r = D64({ 0xF2, 0x0F, 0x38, 0xF0, 0x43, 0x04 }, 6);
-        EXPECT_EQ(r.length, 6);
-        EXPECT_EQ(r.instrId.opcode, OpcodeId::CRC32);
-        EXPECT_EQ(r.instrId.operands.operand[1], Operand::m8);
+        EXPECT_EQ(r.length(), 6);
+        EXPECT_EQ(r.opcode(), OpcodeId::CRC32);
+        EXPECT_EQ(r.operand(1), Operand::m8);
     }
     // Capstone cross-check vector: F2 0F 38 F1 C3 → CRC32 r32, r32.
     {
         const auto r = D64({ 0xF2, 0x0F, 0x38, 0xF1, 0xC3 }, 5);
-        EXPECT_EQ(r.length, 5);
-        EXPECT_EQ(r.instrId.opcode, OpcodeId::CRC32);
-        EXPECT_EQ(r.instrId.operands.operand[0], Operand::r32);
-        EXPECT_EQ(r.instrId.operands.operand[1], Operand::r32);
+        EXPECT_EQ(r.length(), 5);
+        EXPECT_EQ(r.opcode(), OpcodeId::CRC32);
+        EXPECT_EQ(r.operand(0), Operand::r32);
+        EXPECT_EQ(r.operand(1), Operand::r32);
     }
     // 32-bit mode: F2 0F 38 F0 C1 → CRC32 r32, r8, length 5 (spec scenario).
     {
         constexpr std::array<uint8_t, 5> buf = { 0xF2, 0x0F, 0x38, 0xF0, 0xC1 };
         const auto r = D32(buf, 5);
-        EXPECT_EQ(r.length, 5);
-        EXPECT_EQ(r.instrId.opcode, OpcodeId::CRC32);
-        EXPECT_EQ(r.instrId.operands.operand[0], Operand::r32);
-        EXPECT_EQ(r.instrId.operands.operand[1], Operand::r8);
+        EXPECT_EQ(r.length(), 5);
+        EXPECT_EQ(r.opcode(), OpcodeId::CRC32);
+        EXPECT_EQ(r.operand(0), Operand::r32);
+        EXPECT_EQ(r.operand(1), Operand::r8);
     }
     // 32-bit mode r/m32 form.
     {
         constexpr std::array<uint8_t, 5> buf = { 0xF2, 0x0F, 0x38, 0xF1, 0xC1 };
         const auto r = D32(buf, 5);
-        EXPECT_EQ(r.length, 5);
-        EXPECT_EQ(r.instrId.opcode, OpcodeId::CRC32);
-        EXPECT_EQ(r.instrId.operands.operand[1], Operand::r32);
+        EXPECT_EQ(r.length(), 5);
+        EXPECT_EQ(r.opcode(), OpcodeId::CRC32);
+        EXPECT_EQ(r.operand(1), Operand::r32);
     }
 }
 
@@ -364,29 +364,29 @@ TEST(SimdM5bTest, Crc32_Halfword_Via66AndF2_BothModes)
     // Spec: 66 F2 0F 38 F1 C1 → CRC32 r32, r16, length 6 (either mode).
     {
         const auto r = D64({ 0x66, 0xF2, 0x0F, 0x38, 0xF1, 0xC1 }, 6);
-        EXPECT_EQ(r.length, 6);
-        EXPECT_EQ(r.instrId.opcode, OpcodeId::CRC32);
-        EXPECT_EQ(r.instrId.operands.operand[0], Operand::r32);
-        EXPECT_EQ(r.instrId.operands.operand[1], Operand::r16);
+        EXPECT_EQ(r.length(), 6);
+        EXPECT_EQ(r.opcode(), OpcodeId::CRC32);
+        EXPECT_EQ(r.operand(0), Operand::r32);
+        EXPECT_EQ(r.operand(1), Operand::r16);
     }
     {
         constexpr std::array<uint8_t, 6> buf = { 0x66, 0xF2, 0x0F, 0x38, 0xF1, 0xC1 };
         const auto r = D32(buf, 6);
-        EXPECT_EQ(r.length, 6);
-        EXPECT_EQ(r.instrId.opcode, OpcodeId::CRC32);
-        EXPECT_EQ(r.instrId.operands.operand[1], Operand::r16);
+        EXPECT_EQ(r.length(), 6);
+        EXPECT_EQ(r.opcode(), OpcodeId::CRC32);
+        EXPECT_EQ(r.operand(1), Operand::r16);
     }
     // Memory halfword form.
     {
         const auto r = D64({ 0x66, 0xF2, 0x0F, 0x38, 0xF1, 0x43, 0x04 }, 7);
-        EXPECT_EQ(r.length, 7);
-        EXPECT_EQ(r.instrId.operands.operand[1], Operand::m16);
+        EXPECT_EQ(r.length(), 7);
+        EXPECT_EQ(r.operand(1), Operand::m16);
     }
     // 66 on the F0 row does not shrink: CRC32 stays r32, r/m8.
     {
         const auto r = D64({ 0x66, 0xF2, 0x0F, 0x38, 0xF0, 0xC1 }, 6);
-        EXPECT_EQ(r.length, 6);
-        EXPECT_EQ(r.instrId.operands.operand[1], Operand::r8);
+        EXPECT_EQ(r.length(), 6);
+        EXPECT_EQ(r.operand(1), Operand::r8);
     }
 }
 
@@ -406,25 +406,25 @@ TEST(SimdM5bTest, Crc32_RexW_Forms)
     // Spec: F2 48 0F 38 F0 C1 → CRC32 r64, r8, length 6 (source stays byte).
     {
         const auto r = D64({ 0xF2, 0x48, 0x0F, 0x38, 0xF0, 0xC1 }, 6);
-        EXPECT_EQ(r.length, 6);
-        EXPECT_EQ(r.instrId.opcode, OpcodeId::CRC32);
-        EXPECT_EQ(r.instrId.operands.operand[0], Operand::r64);
-        EXPECT_EQ(r.instrId.operands.operand[1], Operand::r8);
+        EXPECT_EQ(r.length(), 6);
+        EXPECT_EQ(r.opcode(), OpcodeId::CRC32);
+        EXPECT_EQ(r.operand(0), Operand::r64);
+        EXPECT_EQ(r.operand(1), Operand::r8);
     }
     // Spec: 66 F2 48 0F 38 F1 C8 → CRC32 r64, r64, length 7 (REX.W wins).
     {
         const auto r = D64({ 0x66, 0xF2, 0x48, 0x0F, 0x38, 0xF1, 0xC8 }, 7);
-        EXPECT_EQ(r.length, 7);
-        EXPECT_EQ(r.instrId.opcode, OpcodeId::CRC32);
-        EXPECT_EQ(r.instrId.operands.operand[0], Operand::r64);
-        EXPECT_EQ(r.instrId.operands.operand[1], Operand::r64);
+        EXPECT_EQ(r.length(), 7);
+        EXPECT_EQ(r.opcode(), OpcodeId::CRC32);
+        EXPECT_EQ(r.operand(0), Operand::r64);
+        EXPECT_EQ(r.operand(1), Operand::r64);
     }
     // REX.W F1 memory form (crc32q cross-check family).
     {
         const auto r = D64({ 0xF2, 0x48, 0x0F, 0x38, 0xF1, 0x43, 0x04 }, 7);
-        EXPECT_EQ(r.length, 7);
-        EXPECT_EQ(r.instrId.operands.operand[0], Operand::r64);
-        EXPECT_EQ(r.instrId.operands.operand[1], Operand::m64);
+        EXPECT_EQ(r.length(), 7);
+        EXPECT_EQ(r.operand(0), Operand::r64);
+        EXPECT_EQ(r.operand(1), Operand::m64);
     }
 }
 
@@ -445,30 +445,30 @@ TEST(SimdM5bTest, Mode32Parity)
     {
         constexpr std::array<uint8_t, 8> buf = { 0x90, 0x66, 0x0F, 0x38, 0x04, 0xC1, 0x90, 0x90 };
         const auto r = DisasmOffset<X86Traits>(buf, 1, 5);
-        EXPECT_EQ(r.length, 5);
-        EXPECT_EQ(r.instrId.opcode, OpcodeId::PMADDUBSW);
-        EXPECT_EQ(r.instrId.operands.operand[0], Operand::xmm);
-        EXPECT_EQ(r.instrId.operands.operand[1], Operand::xmm);
+        EXPECT_EQ(r.length(), 5);
+        EXPECT_EQ(r.opcode(), OpcodeId::PMADDUBSW);
+        EXPECT_EQ(r.operand(0), Operand::xmm);
+        EXPECT_EQ(r.operand(1), Operand::xmm);
     }
     // Spec: 66 0F 38 00 memory form through the 32-bit decoder.
     {
         constexpr std::array<uint8_t, 8> buf = { 0x90, 0x66, 0x0F, 0x38, 0x00, 0x00, 0x90, 0x90 };
         const auto r = DisasmOffset<X86Traits>(buf, 1, 5);
-        EXPECT_EQ(r.length, 5);
-        EXPECT_EQ(r.instrId.opcode, OpcodeId::PSHUFB);
-        EXPECT_EQ(r.instrId.operands.operand[1], Operand::m128);
+        EXPECT_EQ(r.length(), 5);
+        EXPECT_EQ(r.opcode(), OpcodeId::PSHUFB);
+        EXPECT_EQ(r.operand(1), Operand::m128);
     }
     // MMX rejection parity.
     {
         constexpr std::array<uint8_t, 8> buf = { 0x0F, 0x38, 0x00, 0xC1, 0x90, 0x90, 0x90, 0x90 };
         const auto r = DisasmOffset<X86Traits>(buf, 0, 4);
-        EXPECT_EQ(r.length, kUndefined);
+        EXPECT_EQ(r.error(), kUndefined);
     }
     // MOVBE register-form rejection parity.
     {
         constexpr std::array<uint8_t, 8> buf = { 0x0F, 0x38, 0xF0, 0xC1, 0x90, 0x90, 0x90, 0x90 };
         const auto r = DisasmOffset<X86Traits>(buf, 0, 4);
-        EXPECT_EQ(r.length, kUndefined);
+        EXPECT_EQ(r.error(), kUndefined);
     }
 }
 
@@ -481,19 +481,19 @@ void ExpectImm8Row3A(const uint8_t opcode3, const OpcodeId mnemonic)
 {
     {
         const auto r = D64({ 0x66, 0x0F, 0x3A, opcode3, 0xC1, 0x1B }, 6);
-        EXPECT_EQ(r.length, 6) << int(opcode3);
-        EXPECT_EQ(r.instrId.opcode, mnemonic) << int(opcode3);
-        EXPECT_EQ(r.instrId.operand_count, 3);
-        EXPECT_EQ(r.instrId.operands.operand[0], Operand::xmm);
-        EXPECT_EQ(r.instrId.operands.operand[1], Operand::xmm);
-        EXPECT_EQ(r.instrId.operands.operand[2], Operand::imm8);
+        EXPECT_EQ(r.length(), 6) << int(opcode3);
+        EXPECT_EQ(r.opcode(), mnemonic) << int(opcode3);
+        EXPECT_EQ(r.operand_count(), 3);
+        EXPECT_EQ(r.operand(0), Operand::xmm);
+        EXPECT_EQ(r.operand(1), Operand::xmm);
+        EXPECT_EQ(r.operand(2), Operand::imm8);
     }
     {
         const auto r = D64({ 0x66, 0x0F, 0x3A, opcode3, 0x00, 0x1B }, 6); // [rax]
-        EXPECT_EQ(r.length, 6) << int(opcode3);
-        EXPECT_EQ(r.instrId.opcode, mnemonic) << int(opcode3);
-        EXPECT_EQ(r.instrId.operands.operand[1], Operand::m128);
-        EXPECT_EQ(r.instrId.operands.operand[2], Operand::imm8);
+        EXPECT_EQ(r.length(), 6) << int(opcode3);
+        EXPECT_EQ(r.opcode(), mnemonic) << int(opcode3);
+        EXPECT_EQ(r.operand(1), Operand::m128);
+        EXPECT_EQ(r.operand(2), Operand::imm8);
     }
     ExpectUndefined(D64({ 0x0F, 0x3A, opcode3, 0xC1, 0x1B }, 5));       // MMX form
     ExpectUndefined(D64({ 0xF3, 0x0F, 0x3A, opcode3, 0xC1, 0x1B }, 6)); // F3 absent
@@ -515,13 +515,13 @@ TEST(SimdM5aTest, RoundBlendDpp_PrefixSlots)
     // Scalar round rows keep their narrowed memory classes.
     {
         const auto ss = D64({ 0x66, 0x0F, 0x3A, 0x0A, 0x00, 0x04 }, 6);
-        EXPECT_EQ(ss.length, 6);
-        EXPECT_EQ(ss.instrId.opcode, OpcodeId::ROUNDSS);
-        EXPECT_EQ(ss.instrId.operands.operand[1], Operand::m32);
+        EXPECT_EQ(ss.length(), 6);
+        EXPECT_EQ(ss.opcode(), OpcodeId::ROUNDSS);
+        EXPECT_EQ(ss.operand(1), Operand::m32);
         const auto sd = D64({ 0x66, 0x0F, 0x3A, 0x0B, 0x00, 0x04 }, 6);
-        EXPECT_EQ(sd.length, 6);
-        EXPECT_EQ(sd.instrId.opcode, OpcodeId::ROUNDSD);
-        EXPECT_EQ(sd.instrId.operands.operand[1], Operand::m64);
+        EXPECT_EQ(sd.length(), 6);
+        EXPECT_EQ(sd.opcode(), OpcodeId::ROUNDSD);
+        EXPECT_EQ(sd.operand(1), Operand::m64);
     }
 }
 
@@ -532,24 +532,24 @@ TEST(SimdM5aTest, Palignr_LengthAccounting)
     {
         constexpr std::array<uint8_t, 6> buf = { 0x66, 0x0F, 0x3A, 0x0F, 0xC1, 0x02 };
         const auto r = D32(buf, 6);
-        EXPECT_EQ(r.length, 6);
-        EXPECT_EQ(r.instrId.opcode, OpcodeId::PALIGNR);
-        EXPECT_EQ(r.instrId.operands.operand[2], Operand::imm8);
+        EXPECT_EQ(r.length(), 6);
+        EXPECT_EQ(r.opcode(), OpcodeId::PALIGNR);
+        EXPECT_EQ(r.operand(2), Operand::imm8);
     }
     // Spec: 66 0F 3A 0F 05 disp32 01 (mod=00/rm=101) in 32-bit mode → length 10.
     {
         constexpr std::array<uint8_t, 10> buf = { 0x66, 0x0F, 0x3A, 0x0F, 0x05, 0x34, 0x12, 0x78, 0x56, 0x01 };
         const auto r = D32(buf, 10);
-        EXPECT_EQ(r.length, 10);
-        EXPECT_EQ(r.instrId.opcode, OpcodeId::PALIGNR);
-        EXPECT_EQ(r.instrId.operands.operand[1], Operand::m128);
-        EXPECT_EQ(r.instrId.operands.operand[2], Operand::imm8);
+        EXPECT_EQ(r.length(), 10);
+        EXPECT_EQ(r.opcode(), OpcodeId::PALIGNR);
+        EXPECT_EQ(r.operand(1), Operand::m128);
+        EXPECT_EQ(r.operand(2), Operand::imm8);
     }
     // SIB + disp8 form: prefix + 3 opcode bytes + modrm + sib + disp8 + imm8.
     {
         const auto r = D64({ 0x66, 0x0F, 0x3A, 0x0F, 0x44, 0x24, 0x08, 0x02 }, 8);
-        EXPECT_EQ(r.length, 8);
-        EXPECT_EQ(r.instrId.opcode, OpcodeId::PALIGNR);
+        EXPECT_EQ(r.length(), 8);
+        EXPECT_EQ(r.opcode(), OpcodeId::PALIGNR);
     }
     ExpectImm8Row3A(0x0F, OpcodeId::PALIGNR);
 }
@@ -573,48 +573,48 @@ TEST(SimdM5aTest, Pextr_DestinationForms)
     // PEXTRB r32/m8, xmm, imm8.
     {
         const auto r = D64({ 0x66, 0x0F, 0x3A, 0x14, 0xC1, 0x03 }, 6);
-        EXPECT_EQ(r.length, 6);
-        EXPECT_EQ(r.instrId.opcode, OpcodeId::PEXTRB);
-        EXPECT_EQ(r.instrId.operands.operand[0], Operand::r32);
-        EXPECT_EQ(r.instrId.operands.operand[1], Operand::xmm);
-        EXPECT_EQ(r.instrId.operands.operand[2], Operand::imm8);
+        EXPECT_EQ(r.length(), 6);
+        EXPECT_EQ(r.opcode(), OpcodeId::PEXTRB);
+        EXPECT_EQ(r.operand(0), Operand::r32);
+        EXPECT_EQ(r.operand(1), Operand::xmm);
+        EXPECT_EQ(r.operand(2), Operand::imm8);
     }
     {
         const auto r = D64({ 0x66, 0x0F, 0x3A, 0x14, 0x00, 0x03 }, 6);
-        EXPECT_EQ(r.length, 6);
-        EXPECT_EQ(r.instrId.opcode, OpcodeId::PEXTRB);
-        EXPECT_EQ(r.instrId.operands.operand[0], Operand::m8);
+        EXPECT_EQ(r.length(), 6);
+        EXPECT_EQ(r.opcode(), OpcodeId::PEXTRB);
+        EXPECT_EQ(r.operand(0), Operand::m8);
     }
     // PEXTRW r32/m16 (SSE4.1 3A 15; the SSE2 0F C5 row keeps its two-byte decode).
     {
         const auto r = D64({ 0x66, 0x0F, 0x3A, 0x15, 0x00, 0x03 }, 6);
-        EXPECT_EQ(r.length, 6);
-        EXPECT_EQ(r.instrId.opcode, OpcodeId::PEXTRW);
-        EXPECT_EQ(r.instrId.operands.operand[0], Operand::m16);
+        EXPECT_EQ(r.length(), 6);
+        EXPECT_EQ(r.opcode(), OpcodeId::PEXTRW);
+        EXPECT_EQ(r.operand(0), Operand::m16);
     }
     // Spec: PEXTRD to register (mod=11) in 64-bit mode.
     {
         const auto r = D64({ 0x66, 0x0F, 0x3A, 0x16, 0xC0, 0x03 }, 6);
-        EXPECT_EQ(r.length, 6);
-        EXPECT_EQ(r.instrId.opcode, OpcodeId::PEXTRD);
-        EXPECT_EQ(r.instrId.operands.operand[0], Operand::r32);
-        EXPECT_EQ(r.instrId.operands.operand[1], Operand::xmm);
+        EXPECT_EQ(r.length(), 6);
+        EXPECT_EQ(r.opcode(), OpcodeId::PEXTRD);
+        EXPECT_EQ(r.operand(0), Operand::r32);
+        EXPECT_EQ(r.operand(1), Operand::xmm);
     }
     // Spec: PEXTRQ under REX.W to memory.
     {
         const auto r = D64({ 0x66, 0x48, 0x0F, 0x3A, 0x16, 0x00, 0x03 }, 7);
-        EXPECT_EQ(r.length, 7);
-        EXPECT_EQ(r.instrId.opcode, OpcodeId::PEXTRQ);
-        EXPECT_EQ(r.instrId.operands.operand[0], Operand::m64);
-        EXPECT_EQ(r.instrId.operands.operand[1], Operand::xmm);
-        EXPECT_EQ(r.instrId.operands.operand[2], Operand::imm8);
+        EXPECT_EQ(r.length(), 7);
+        EXPECT_EQ(r.opcode(), OpcodeId::PEXTRQ);
+        EXPECT_EQ(r.operand(0), Operand::m64);
+        EXPECT_EQ(r.operand(1), Operand::xmm);
+        EXPECT_EQ(r.operand(2), Operand::imm8);
     }
     // REX.W register form → PEXTRQ r64.
     {
         const auto r = D64({ 0x66, 0x48, 0x0F, 0x3A, 0x16, 0xC0, 0x03 }, 7);
-        EXPECT_EQ(r.length, 7);
-        EXPECT_EQ(r.instrId.opcode, OpcodeId::PEXTRQ);
-        EXPECT_EQ(r.instrId.operands.operand[0], Operand::r64);
+        EXPECT_EQ(r.length(), 7);
+        EXPECT_EQ(r.opcode(), OpcodeId::PEXTRQ);
+        EXPECT_EQ(r.operand(0), Operand::r64);
     }
     // REX.W without 66 on the extract rows: mixed mandatory prefix → undefined.
     ExpectUndefined(D64({ 0x48, 0x0F, 0x3A, 0x16, 0x00, 0x03 }, 6));
@@ -625,16 +625,16 @@ TEST(SimdM5aTest, Extractps_Forms)
 {
     {
         const auto r = D64({ 0x66, 0x0F, 0x3A, 0x17, 0xC1, 0x03 }, 6);
-        EXPECT_EQ(r.length, 6);
-        EXPECT_EQ(r.instrId.opcode, OpcodeId::EXTRACTPS);
-        EXPECT_EQ(r.instrId.operands.operand[0], Operand::r32);
-        EXPECT_EQ(r.instrId.operands.operand[1], Operand::xmm);
+        EXPECT_EQ(r.length(), 6);
+        EXPECT_EQ(r.opcode(), OpcodeId::EXTRACTPS);
+        EXPECT_EQ(r.operand(0), Operand::r32);
+        EXPECT_EQ(r.operand(1), Operand::xmm);
     }
     {
         const auto r = D64({ 0x66, 0x0F, 0x3A, 0x17, 0x00, 0x03 }, 6);
-        EXPECT_EQ(r.length, 6);
-        EXPECT_EQ(r.instrId.opcode, OpcodeId::EXTRACTPS);
-        EXPECT_EQ(r.instrId.operands.operand[0], Operand::m32);
+        EXPECT_EQ(r.length(), 6);
+        EXPECT_EQ(r.opcode(), OpcodeId::EXTRACTPS);
+        EXPECT_EQ(r.operand(0), Operand::m32);
     }
 }
 
@@ -646,49 +646,49 @@ TEST(SimdM5aTest, Pinsr_SourceForms)
     {
         constexpr std::array<uint8_t, 6> buf = { 0x66, 0x0F, 0x3A, 0x20, 0x00, 0x03 };
         const auto r = D32(buf, 6);
-        EXPECT_EQ(r.length, 6);
-        EXPECT_EQ(r.instrId.opcode, OpcodeId::PINSRB);
-        EXPECT_EQ(r.instrId.operands.operand[0], Operand::xmm);
-        EXPECT_EQ(r.instrId.operands.operand[1], Operand::m8);
-        EXPECT_EQ(r.instrId.operands.operand[2], Operand::imm8);
+        EXPECT_EQ(r.length(), 6);
+        EXPECT_EQ(r.opcode(), OpcodeId::PINSRB);
+        EXPECT_EQ(r.operand(0), Operand::xmm);
+        EXPECT_EQ(r.operand(1), Operand::m8);
+        EXPECT_EQ(r.operand(2), Operand::imm8);
     }
     // PINSRB register source (r32 class).
     {
         const auto r = D64({ 0x66, 0x0F, 0x3A, 0x20, 0xC1, 0x03 }, 6);
-        EXPECT_EQ(r.length, 6);
-        EXPECT_EQ(r.instrId.opcode, OpcodeId::PINSRB);
-        EXPECT_EQ(r.instrId.operands.operand[1], Operand::r32);
+        EXPECT_EQ(r.length(), 6);
+        EXPECT_EQ(r.opcode(), OpcodeId::PINSRB);
+        EXPECT_EQ(r.operand(1), Operand::r32);
     }
     // INSERTPS xmm, xmm/m32, imm8.
     {
         const auto r = D64({ 0x66, 0x0F, 0x3A, 0x21, 0x00, 0x03 }, 6);
-        EXPECT_EQ(r.length, 6);
-        EXPECT_EQ(r.instrId.opcode, OpcodeId::INSERTPS);
-        EXPECT_EQ(r.instrId.operands.operand[1], Operand::m32);
+        EXPECT_EQ(r.length(), 6);
+        EXPECT_EQ(r.opcode(), OpcodeId::INSERTPS);
+        EXPECT_EQ(r.operand(1), Operand::m32);
     }
     // Spec: PINSRD from memory (mod!=11) in 64-bit mode.
     {
         const auto r = D64({ 0x66, 0x0F, 0x3A, 0x22, 0x00, 0x03 }, 6);
-        EXPECT_EQ(r.length, 6);
-        EXPECT_EQ(r.instrId.opcode, OpcodeId::PINSRD);
-        EXPECT_EQ(r.instrId.operands.operand[0], Operand::xmm);
-        EXPECT_EQ(r.instrId.operands.operand[1], Operand::m32);
+        EXPECT_EQ(r.length(), 6);
+        EXPECT_EQ(r.opcode(), OpcodeId::PINSRD);
+        EXPECT_EQ(r.operand(0), Operand::xmm);
+        EXPECT_EQ(r.operand(1), Operand::m32);
     }
     // Spec: PINSRQ under REX.W from register (mod=11).
     {
         const auto r = D64({ 0x66, 0x48, 0x0F, 0x3A, 0x22, 0xC0, 0x03 }, 7);
-        EXPECT_EQ(r.length, 7);
-        EXPECT_EQ(r.instrId.opcode, OpcodeId::PINSRQ);
-        EXPECT_EQ(r.instrId.operands.operand[0], Operand::xmm);
-        EXPECT_EQ(r.instrId.operands.operand[1], Operand::r64);
-        EXPECT_EQ(r.instrId.operands.operand[2], Operand::imm8);
+        EXPECT_EQ(r.length(), 7);
+        EXPECT_EQ(r.opcode(), OpcodeId::PINSRQ);
+        EXPECT_EQ(r.operand(0), Operand::xmm);
+        EXPECT_EQ(r.operand(1), Operand::r64);
+        EXPECT_EQ(r.operand(2), Operand::imm8);
     }
     // PINSRQ memory form under REX.W.
     {
         const auto r = D64({ 0x66, 0x48, 0x0F, 0x3A, 0x22, 0x00, 0x03 }, 7);
-        EXPECT_EQ(r.length, 7);
-        EXPECT_EQ(r.instrId.opcode, OpcodeId::PINSRQ);
-        EXPECT_EQ(r.instrId.operands.operand[1], Operand::m64);
+        EXPECT_EQ(r.length(), 7);
+        EXPECT_EQ(r.opcode(), OpcodeId::PINSRQ);
+        EXPECT_EQ(r.operand(1), Operand::m64);
     }
     // PINSRW stays the SSE2 0F C4 encoding: 0F 3A has no PINSRW row.
     ExpectUndefined(D64({ 0x66, 0x0F, 0x3A, 0x71, 0xC1, 0x03 }, 6));
@@ -703,18 +703,18 @@ TEST(SimdM5aTest, Pcmpstr_Rows_TwoExplicitOperands)
     {
         // Spec: 66 0F 3A 61 C1 03 → PCMPESTRI xmm, xmm, imm8, length 6.
         const auto r = D64({ 0x66, 0x0F, 0x3A, 0x61, 0xC1, 0x03 }, 6);
-        EXPECT_EQ(r.length, 6);
-        EXPECT_EQ(r.instrId.opcode, OpcodeId::PCMPESTRI);
-        EXPECT_EQ(r.instrId.operand_count, 3);
-        EXPECT_EQ(r.instrId.operands.operand[0], Operand::xmm);
-        EXPECT_EQ(r.instrId.operands.operand[1], Operand::xmm);
-        EXPECT_EQ(r.instrId.operands.operand[2], Operand::imm8);
+        EXPECT_EQ(r.length(), 6);
+        EXPECT_EQ(r.opcode(), OpcodeId::PCMPESTRI);
+        EXPECT_EQ(r.operand_count(), 3);
+        EXPECT_EQ(r.operand(0), Operand::xmm);
+        EXPECT_EQ(r.operand(1), Operand::xmm);
+        EXPECT_EQ(r.operand(2), Operand::imm8);
     }
     {
         const auto r = D64({ 0x66, 0x0F, 0x3A, 0x63, 0x00, 0x03 }, 6);
-        EXPECT_EQ(r.length, 6);
-        EXPECT_EQ(r.instrId.opcode, OpcodeId::PCMPISTRI);
-        EXPECT_EQ(r.instrId.operands.operand[1], Operand::m128);
+        EXPECT_EQ(r.length(), 6);
+        EXPECT_EQ(r.opcode(), OpcodeId::PCMPISTRI);
+        EXPECT_EQ(r.operand(1), Operand::m128);
     }
 }
 
@@ -726,9 +726,9 @@ TEST(SimdM5aTest, Pclmulqdq_Aeskeygenassist)
     // Spec: PCLMULQDQ length includes the immediate (SIB form here).
     {
         const auto r = D64({ 0x66, 0x0F, 0x3A, 0x44, 0x44, 0x24, 0x08, 0x00 }, 8);
-        EXPECT_EQ(r.length, 8);
-        EXPECT_EQ(r.instrId.opcode, OpcodeId::PCLMULQDQ);
-        EXPECT_EQ(r.instrId.operands.operand[2], Operand::imm8);
+        EXPECT_EQ(r.length(), 8);
+        EXPECT_EQ(r.opcode(), OpcodeId::PCLMULQDQ);
+        EXPECT_EQ(r.operand(2), Operand::imm8);
     }
     // The SHA row space stays out of scope: 66 0F 3A CC (SHA1RNDS4) is
     // undefined-instruction.
@@ -755,37 +755,37 @@ TEST(SimdM5aTest, Mode32Parity)
     {
         constexpr std::array<uint8_t, 8> buf = { 0x90, 0x66, 0x0F, 0x3A, 0x0F, 0xC1, 0x02, 0x90 };
         const auto r = DisasmOffset<X86Traits>(buf, 1, 6);
-        EXPECT_EQ(r.length, 6);
-        EXPECT_EQ(r.instrId.opcode, OpcodeId::PALIGNR);
+        EXPECT_EQ(r.length(), 6);
+        EXPECT_EQ(r.opcode(), OpcodeId::PALIGNR);
     }
     // PEXTRD without REX (structurally absent in 32-bit mode) stays PEXTRD.
     {
         constexpr std::array<uint8_t, 8> buf = { 0x90, 0x66, 0x0F, 0x3A, 0x16, 0xC0, 0x03, 0x90 };
         const auto r = DisasmOffset<X86Traits>(buf, 1, 6);
-        EXPECT_EQ(r.length, 6);
-        EXPECT_EQ(r.instrId.opcode, OpcodeId::PEXTRD);
-        EXPECT_EQ(r.instrId.operands.operand[0], Operand::r32);
+        EXPECT_EQ(r.length(), 6);
+        EXPECT_EQ(r.opcode(), OpcodeId::PEXTRD);
+        EXPECT_EQ(r.operand(0), Operand::r32);
     }
     // Spec: PINSRD from memory through the 32-bit decoder.
     {
         constexpr std::array<uint8_t, 8> buf = { 0x90, 0x66, 0x0F, 0x3A, 0x22, 0x00, 0x03, 0x90 };
         const auto r = DisasmOffset<X86Traits>(buf, 1, 6);
-        EXPECT_EQ(r.length, 6);
-        EXPECT_EQ(r.instrId.opcode, OpcodeId::PINSRD);
-        EXPECT_EQ(r.instrId.operands.operand[1], Operand::m32);
+        EXPECT_EQ(r.length(), 6);
+        EXPECT_EQ(r.opcode(), OpcodeId::PINSRD);
+        EXPECT_EQ(r.operand(1), Operand::m32);
     }
     // MMX rejection parity on the imm8 rows.
     {
         constexpr std::array<uint8_t, 8> buf = { 0x0F, 0x3A, 0x0F, 0xC1, 0x02, 0x90, 0x90, 0x90 };
         const auto r = DisasmOffset<X86Traits>(buf, 0, 5);
-        EXPECT_EQ(r.length, kUndefined);
+        EXPECT_EQ(r.error(), kUndefined);
     }
     // CRC32 halfword parity lives in SimdM5bTest; AES/PCLMUL parity via the
     // 32-bit decoder.
     {
         constexpr std::array<uint8_t, 8> buf = { 0x90, 0x66, 0x0F, 0x3A, 0x44, 0x00, 0x00, 0x90 };
         const auto r = DisasmOffset<X86Traits>(buf, 1, 6);
-        EXPECT_EQ(r.length, 6);
-        EXPECT_EQ(r.instrId.opcode, OpcodeId::PCLMULQDQ);
+        EXPECT_EQ(r.length(), 6);
+        EXPECT_EQ(r.opcode(), OpcodeId::PCLMULQDQ);
     }
 }

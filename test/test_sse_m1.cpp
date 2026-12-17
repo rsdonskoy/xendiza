@@ -20,7 +20,7 @@ using namespace xendiza::detail;
 
 namespace {
 
-constexpr uint8_t kUndefined = static_cast<uint8_t>(ErrorCode::UNDEFINED_INSTRUCTION);
+constexpr auto kUndefined = ErrorCode::UNDEFINED_INSTRUCTION;
 
 template <typename TraitsT, size_t N>
 auto DisasmOffset(const std::array<uint8_t, N>& buf, const size_t offset, const size_t len)
@@ -50,37 +50,37 @@ void ExpectVariant64(const uint8_t opcode2, const PrefixVariant& v)
     {
         const std::array<uint8_t, 8> buf = { v.prefix_byte, v.prefix_byte, 0x0F, opcode2, 0xC1 };
         const auto r = DisasmOffset<X64Traits>(buf, off, v.prefix_len + 3);
-        EXPECT_EQ(r.length, v.prefix_len + 3) << "reg form";
-        EXPECT_EQ(r.instrId.opcode, v.mnemonic) << "reg form";
-        EXPECT_EQ(r.instrId.operand_count, 2) << "reg form";
-        EXPECT_EQ(r.instrId.operands.operand[0], Operand::xmm) << "reg form";
-        EXPECT_EQ(r.instrId.operands.operand[1], Operand::xmm) << "reg form";
+        EXPECT_EQ(r.length(), v.prefix_len + 3) << "reg form";
+        EXPECT_EQ(r.opcode(), v.mnemonic) << "reg form";
+        EXPECT_EQ(r.operand_count(), 2) << "reg form";
+        EXPECT_EQ(r.operand(0), Operand::xmm) << "reg form";
+        EXPECT_EQ(r.operand(1), Operand::xmm) << "reg form";
     }
     // Memory [rax]: modrm 0x00 (mod=00, rm=000; rm=101 would be disp32).
     {
         const std::array<uint8_t, 8> buf = { v.prefix_byte, v.prefix_byte, 0x0F, opcode2, 0x00 };
         const auto r = DisasmOffset<X64Traits>(buf, off, v.prefix_len + 3);
-        EXPECT_EQ(r.length, v.prefix_len + 3) << "mem [rax]";
-        EXPECT_EQ(r.instrId.opcode, v.mnemonic) << "mem [rax]";
-        EXPECT_EQ(r.instrId.operand_count, 2) << "mem [rax]";
-        EXPECT_EQ(r.instrId.operands.operand[0], Operand::xmm) << "mem [rax]";
-        EXPECT_EQ(r.instrId.operands.operand[1], v.mem_class) << "mem [rax]";
+        EXPECT_EQ(r.length(), v.prefix_len + 3) << "mem [rax]";
+        EXPECT_EQ(r.opcode(), v.mnemonic) << "mem [rax]";
+        EXPECT_EQ(r.operand_count(), 2) << "mem [rax]";
+        EXPECT_EQ(r.operand(0), Operand::xmm) << "mem [rax]";
+        EXPECT_EQ(r.operand(1), v.mem_class) << "mem [rax]";
     }
     // Memory via SIB (mod=00, rm=100, base=000): modrm 0x04, sib 0x00.
     {
         const std::array<uint8_t, 8> buf = { v.prefix_byte, v.prefix_byte, 0x0F, opcode2, 0x04, 0x00 };
         const auto r = DisasmOffset<X64Traits>(buf, off, v.prefix_len + 4);
-        EXPECT_EQ(r.length, v.prefix_len + 4) << "mem SIB";
-        EXPECT_EQ(r.instrId.opcode, v.mnemonic) << "mem SIB";
-        EXPECT_EQ(r.instrId.operands.operand[1], v.mem_class) << "mem SIB";
+        EXPECT_EQ(r.length(), v.prefix_len + 4) << "mem SIB";
+        EXPECT_EQ(r.opcode(), v.mnemonic) << "mem SIB";
+        EXPECT_EQ(r.operand(1), v.mem_class) << "mem SIB";
     }
     // Memory [rax+disp8]: modrm 0x40 (mod=01, rm=000) + disp8.
     {
         const std::array<uint8_t, 8> buf = { v.prefix_byte, v.prefix_byte, 0x0F, opcode2, 0x40, 0x11 };
         const auto r = DisasmOffset<X64Traits>(buf, off, v.prefix_len + 4);
-        EXPECT_EQ(r.length, v.prefix_len + 4) << "mem disp8";
-        EXPECT_EQ(r.instrId.opcode, v.mnemonic) << "mem disp8";
-        EXPECT_EQ(r.instrId.operands.operand[1], v.mem_class) << "mem disp8";
+        EXPECT_EQ(r.length(), v.prefix_len + 4) << "mem disp8";
+        EXPECT_EQ(r.opcode(), v.mnemonic) << "mem disp8";
+        EXPECT_EQ(r.operand(1), v.mem_class) << "mem disp8";
     }
 }
 
@@ -92,8 +92,8 @@ void ExpectUndefined64(const std::initializer_list<uint8_t> bytes)
         buf[n++] = b;
     }
     const auto r = X64Traits::Disasm(gsl::span<const uint8_t>(buf.data(), n));
-    EXPECT_EQ(r.length, kUndefined) << "expected undefined";
-    EXPECT_EQ(r.instrId.opcode, OpcodeId::INVALID_OPCODE) << "expected undefined";
+    EXPECT_EQ(r.error(), kUndefined) << "expected undefined";
+    EXPECT_EQ(r.opcode(), OpcodeId::INVALID_OPCODE) << "expected undefined";
 }
 
 constexpr PrefixVariant None(const OpcodeId mn, const Operand mem = Operand::m128)
@@ -234,23 +234,23 @@ TEST(SimdM1Test, RexWIgnored_UnmarkedRows)
     {
         const std::array<uint8_t, 5> buf = { 0x48, 0x0F, 0x51, 0xC1, 0x00 };
         const auto r = DisasmOffset<X64Traits>(buf, 0, 4);
-        EXPECT_EQ(r.length, 4);
-        EXPECT_EQ(r.instrId.opcode, OpcodeId::SQRTPS);
-        EXPECT_EQ(r.instrId.operands.operand[1], Operand::xmm);
+        EXPECT_EQ(r.length(), 4);
+        EXPECT_EQ(r.opcode(), OpcodeId::SQRTPS);
+        EXPECT_EQ(r.operand(1), Operand::xmm);
     }
     {
         const std::array<uint8_t, 6> buf = { 0x48, 0x66, 0x0F, 0x54, 0x00, 0x00 };
         const auto r = DisasmOffset<X64Traits>(buf, 0, 5);
-        EXPECT_EQ(r.length, 5);
-        EXPECT_EQ(r.instrId.opcode, OpcodeId::ANDPD);
-        EXPECT_EQ(r.instrId.operands.operand[1], Operand::m128);
+        EXPECT_EQ(r.length(), 5);
+        EXPECT_EQ(r.opcode(), OpcodeId::ANDPD);
+        EXPECT_EQ(r.operand(1), Operand::m128);
     }
     // 66h never shrinks the packed operands either.
     {
         const std::array<uint8_t, 5> buf = { 0x66, 0x0F, 0x51, 0x00, 0x00 };
         const auto r = DisasmOffset<X64Traits>(buf, 0, 4);
-        EXPECT_EQ(r.instrId.opcode, OpcodeId::SQRTPD);
-        EXPECT_EQ(r.instrId.operands.operand[1], Operand::m128);
+        EXPECT_EQ(r.opcode(), OpcodeId::SQRTPD);
+        EXPECT_EQ(r.operand(1), Operand::m128);
     }
 }
 
@@ -260,27 +260,27 @@ TEST(SimdM1Test, Mode32Parity_RepresentativeRows)
     {
         const std::array<uint8_t, 8> buf = { 0x66, 0x66, 0x0F, 0x51, 0x00 };
         const auto r = DisasmOffset<X86Traits>(buf, 1, 4);
-        EXPECT_EQ(r.length, 4);
-        EXPECT_EQ(r.instrId.opcode, OpcodeId::SQRTPD);
-        EXPECT_EQ(r.instrId.operands.operand[1], Operand::m128);
+        EXPECT_EQ(r.length(), 4);
+        EXPECT_EQ(r.opcode(), OpcodeId::SQRTPD);
+        EXPECT_EQ(r.operand(1), Operand::m128);
     }
     {
         const std::array<uint8_t, 8> buf = { 0xF2, 0xF2, 0x0F, 0xD0, 0x00 };
         const auto r = DisasmOffset<X86Traits>(buf, 1, 4);
-        EXPECT_EQ(r.length, 4);
-        EXPECT_EQ(r.instrId.opcode, OpcodeId::ADDSUBPS);
-        EXPECT_EQ(r.instrId.operands.operand[1], Operand::m128);
+        EXPECT_EQ(r.length(), 4);
+        EXPECT_EQ(r.opcode(), OpcodeId::ADDSUBPS);
+        EXPECT_EQ(r.operand(1), Operand::m128);
     }
     {
         const std::array<uint8_t, 8> buf = { 0xF3, 0xF3, 0x0F, 0x52, 0xC1 };
         const auto r = DisasmOffset<X86Traits>(buf, 1, 4);
-        EXPECT_EQ(r.length, 4); // F3 0F 52 is RSQRTSS (scalar, both modes)
-        EXPECT_EQ(r.instrId.opcode, OpcodeId::RSQRTSS);
-        EXPECT_EQ(r.instrId.operands.operand[1], Operand::xmm);
+        EXPECT_EQ(r.length(), 4); // F3 0F 52 is RSQRTSS (scalar, both modes)
+        EXPECT_EQ(r.opcode(), OpcodeId::RSQRTSS);
+        EXPECT_EQ(r.operand(1), Operand::xmm);
     }
     {
         const std::array<uint8_t, 8> buf = { 0xF2, 0xF2, 0x0F, 0x52, 0xC1 };
         const auto r = DisasmOffset<X86Traits>(buf, 1, 4);
-        EXPECT_EQ(r.length, kUndefined); // F2 is absent on the rsqrt family
+        EXPECT_EQ(r.error(), kUndefined); // F2 is absent on the rsqrt family
     }
 }

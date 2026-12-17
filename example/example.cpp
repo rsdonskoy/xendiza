@@ -173,11 +173,11 @@ auto OperandToString(const xendiza::Operand operand) -> std::string
 auto FormatInstruction(const xendiza::DecodedInstruction& di) -> std::string
 {
     std::ostringstream oss;
-    oss << OpcodeToString(di.instrId.opcode);
+    oss << OpcodeToString(di.opcode());
 
     bool first = true;
-    for (uint8_t i = 0; i < di.instrId.operand_count; ++i) {
-        const auto part = OperandToString(di.instrId.operands.operand[i]);
+    for (uint8_t i = 0; i < di.operand_count(); ++i) {
+        const auto part = OperandToString(di.operand(i));
         if (part.empty()) {
             continue;
         }
@@ -190,14 +190,14 @@ auto FormatInstruction(const xendiza::DecodedInstruction& di) -> std::string
 void PrintDecoded(const size_t offset, const uint8_t* bytes, const xendiza::DecodedInstruction& di)
 {
     std::ostringstream hex_bytes;
-    for (uint8_t i = 0; i < di.length; ++i) {
+    for (uint8_t i = 0; i < di.length(); ++i) {
         if (i > 0) hex_bytes << ' ';
         hex_bytes << std::hex << std::setw(2) << std::setfill('0') << static_cast<int>(bytes[i]);
     }
 
     std::cout << "0x" << std::hex << std::setw(8) << std::setfill('0') << offset
               << "  " << std::left << std::setfill(' ') << std::setw(45) << hex_bytes.str()
-              << "  len=" << std::right << std::dec << static_cast<int>(di.length)
+              << "  len=" << std::right << std::dec << static_cast<int>(di.length())
               << "  " << FormatInstruction(di) << "\n";
 }
 
@@ -214,9 +214,9 @@ void DecodeBuffer(const std::vector<uint8_t>& bytes, const std::string& mode_nam
         const auto span = gsl::span<const uint8_t>(bytes.data() + offset, bytes.size() - offset);
         const auto di = xendiza::Disasm<Bits>(span);
 
-        if (di.length >= 0xE0 || di.length == 0) {
+        if (!di.valid()) {
             std::cout << "0x" << std::hex << std::setw(8) << std::setfill('0') << offset
-                      << "  decode_error=" << std::dec << static_cast<int>(di.length) << "\n";
+                      << "  decode_error=" << std::dec << static_cast<int>(di.length()) << "\n";
             ++error_count;
             ++offset; // resync by 1 byte
             continue;
@@ -224,7 +224,7 @@ void DecodeBuffer(const std::vector<uint8_t>& bytes, const std::string& mode_nam
 
         PrintDecoded(offset, bytes.data() + offset, di);
         ++decoded_count;
-        offset += di.length;
+        offset += di.length();
     }
 
     std::cout << "decoded=" << decoded_count << " errors=" << error_count << "\n";

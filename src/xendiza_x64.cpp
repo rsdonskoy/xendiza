@@ -119,9 +119,9 @@ constexpr auto InjectSegmentForMemory(
     }
 
     auto with_seg = instr_id;
-    for (uint8_t i = 0; i < with_seg.operand_count; ++i) {
-        if (IsMemoryOperand(with_seg.operands.operand[i])) {
-            with_seg.operands.operand[i] = MakeCompositeMemOperand(seg_operand, with_seg.operands.operand[i]);
+    for (uint8_t i = 0; i < with_seg.operand_count(); ++i) {
+        if (IsMemoryOperand(with_seg.operand(i))) {
+            with_seg.set_operand(i, MakeCompositeMemOperand(seg_operand, with_seg.operand(i)));
             break;
         }
     }
@@ -131,11 +131,11 @@ constexpr auto InjectSegmentForMemory(
 // Applies REX.W / 66h operand-size effects to a decoded instruction.
 // Remaps operands and, when 66h converts imm32 → imm16, subtracts 2 from length.
 // The length in 'result' must NOT yet include prefix_info.length.
-// Error results (length >= 0xE0) are passed through unchanged.
+// Error results are passed through unchanged.
 constexpr auto ApplyPrefixSizes(
     DecodedInstruction result, const PrefixInfo& prefix_info) noexcept -> DecodedInstruction
 {
-    if (result.length >= 0xE0) {
+    if (!result.valid()) {
         return result;
     }
 
@@ -146,32 +146,44 @@ constexpr auto ApplyPrefixSizes(
         return result;
     }
 
+    auto instruction_id = result.to_instruction_id();
+    auto length = result.length();
+    const auto operand_count = instruction_id.operand_count();
+
     // Subtract 2 if 66h converts imm32 → imm16 (shrinks the encoding).
     // Note: rel32 is NOT shrunk — in 64-bit mode Intel ignores the 66h prefix
     // for near branches (rel32 stays rel32); the rel16 form only exists in
     // 16/32-bit modes, handled by the x86 path.
     if (has_66) {
-        for (uint8_t i = 0; i < result.instrId.operand_count; ++i) {
-            if (result.instrId.operands.operand[i] == Operand::imm32) {
-                result.length = static_cast<uint8_t>(result.length - 2);
+        for (uint8_t i = 0; i < operand_count; ++i) {
+            if (instruction_id.operand(i) == Operand::imm32) {
+                length = static_cast<uint8_t>(length - 2);
                 break;
             }
         }
     }
 
-    auto& ops = result.instrId.operands.operand;
-    ops[0] = ResolveOperandSize(ops[0], rex_w, has_66);
-    ops[1] = ResolveOperandSize(ops[1], rex_w, has_66);
-    ops[2] = ResolveOperandSize(ops[2], rex_w, has_66);
-    ops[3] = ResolveOperandSize(ops[3], rex_w, has_66);
+    auto ops = instruction_id.operands();
+    for (uint8_t i = 0; i < operand_count; ++i) {
+        ops.operand[i] = ResolveOperandSize(ops.operand[i], rex_w, has_66);
+    }
+    instruction_id.set_operands(ops);
 
     if (has_seg) {
-        result.instrId = InjectSegmentForMemory(
-            result.instrId,
+        instruction_id = InjectSegmentForMemory(
+            instruction_id,
             SegmentByteToOperand64(prefix_info.seg_byte));
     }
 
-    return result;
+    return DecodedInstruction(length, instruction_id);
+}
+
+// Folds the consumed prefix bytes into a result that does not carry them yet.
+constexpr auto AddPrefixLength(
+    DecodedInstruction result, const PrefixInfo& prefix_info) noexcept -> DecodedInstruction
+{
+    if (prefix_info.length == 0) return result;
+    return result.with_length(prefix_info.length + result.length());
 }
 
 constexpr auto DecodeOpcodeExtension(const uint8_t dispatch_code, const uint8_t modrm_byte) noexcept
@@ -253,20 +265,20 @@ auto X64Traits::Decode2ByteOpcode(
             }
         } else if (has_f3) {
             if (opcode2 == 0xBC) {
-                resolved_id.opcode = OpcodeId::TZCNT;
+                resolved_id.set_opcode(OpcodeId::TZCNT);
             } else if (opcode2 == 0xBD) {
-                resolved_id.opcode = OpcodeId::LZCNT;
+                resolved_id.set_opcode(OpcodeId::LZCNT);
             }
         }
 
-        if (const auto form_index = static_cast<uint32_t>(resolved_id.operands.operand[0]);
+        if (const auto form_index = static_cast<uint32_t>(resolved_id.operand(0));
             form_index - 1 < 4 || form_index - 6 < 3) {
             const auto& form = kOperandFormTable_ModRM_Flat[form_index * 256 + modrm];
             if (form.operand[0] == Operand::invalid) {
                 return ERR_UNDEFINED_INSTRUCTION;
             }
-            resolved_id.operands     = form;
-            resolved_id.operand_count = 2;
+            resolved_id.set_operands(form);
+            resolved_id.set_operand_count(2);
         }
         // rm=100 (and mod!=11) → SIB byte follows; resolve stack markers. The
         // mandatory disp32 (SIB.base=101) only applies at mod=00.
@@ -282,9 +294,7 @@ auto X64Traits::Decode2ByteOpcode(
             resolved_id = ResolveSibMarkers(resolved_id, sib);
         }
         // modrm_len counts second opcode + modrm (+disp/SIB); +1 for 0x0F escape
-        const auto [length, instrId] = ApplyPrefixSizes(
-            { static_cast<uint8_t>(modrm_len + 1), resolved_id }, prefix_info);
-        return { static_cast<uint8_t>(prefix_info.length + length), instrId };
+        return AddPrefixLength(ApplyPrefixSizes({ static_cast<uint8_t>(modrm_len + 1), resolved_id }, prefix_info), prefix_info);
     }
 
     // Direct fixed-length 2-byte entries
@@ -302,7 +312,7 @@ auto X64Traits::Decode2ByteOpcode(
             return { static_cast<uint8_t>(prefix_info.length + tag.instr_len), IID(WBNOINVD) };
         }
         const auto adjusted = ApplyPrefixSizes({ tag.instr_len, instr_id }, prefix_info);
-        return { static_cast<uint8_t>(prefix_info.length + adjusted.length), adjusted.instrId };
+        return AddPrefixLength(adjusted, prefix_info);
     }
 
     // Gv_Eb: dest r32 (modified by REX.W/66h), src fixed at byte (r8 or m8).
@@ -316,7 +326,7 @@ auto X64Traits::Decode2ByteOpcode(
         const auto rex_w        = prefix_info.rex_w();
         const auto has_66       = prefix_info.has_prefix.has_66 != 0;
         auto resolved_id        = instr_id;
-        resolved_id.operands.operand[0] = ResolveOperandSize(Operand::r32, rex_w, has_66);
+        resolved_id.set_operand(0, ResolveOperandSize(Operand::r32, rex_w, has_66));
         Operand src = Operand::m8;
         if (!is_reg && (modrm & 0b00'000'111u) == 0b00'000'100u) { // rm=100 → SIB
             if (buffer.size() <= static_cast<size_t>(prefix_info.length + 3)) {
@@ -327,9 +337,9 @@ auto X64Traits::Decode2ByteOpcode(
                 && (sib & 0b000'000'111u) == 0b000'000'101u) modrm_len = static_cast<uint8_t>(modrm_len + 4);
             src = kSibStackForm_b[sib];
         }
-        resolved_id.operands.operand[1] = is_reg ? Operand::r8 : src;
-        resolved_id.operands.operand[2] = Operand::noopr;
-        resolved_id.operand_count       = 2;
+        resolved_id.set_operand(1, is_reg ? Operand::r8 : src);
+        resolved_id.set_operand(2, Operand::noopr);
+        resolved_id.set_operand_count(2);
         const auto total_len = static_cast<uint8_t>(prefix_info.length + modrm_len + 1);
         return { total_len, resolved_id };
     }
@@ -345,7 +355,7 @@ auto X64Traits::Decode2ByteOpcode(
         const auto rex_w        = prefix_info.rex_w();
         const auto has_66       = prefix_info.has_prefix.has_66 != 0;
         auto resolved_id        = instr_id;
-        resolved_id.operands.operand[0] = ResolveOperandSize(Operand::r32, rex_w, has_66);
+        resolved_id.set_operand(0, ResolveOperandSize(Operand::r32, rex_w, has_66));
         Operand src = Operand::m16;
         if (!is_reg && (modrm & 0b00'000'111u) == 0b00'000'100u) { // rm=100 → SIB
             if (buffer.size() <= static_cast<size_t>(prefix_info.length + 3)) {
@@ -356,9 +366,9 @@ auto X64Traits::Decode2ByteOpcode(
                 && (sib & 0b000'000'111u) == 0b000'000'101u) modrm_len = static_cast<uint8_t>(modrm_len + 4);
             src = kSibStackForm_w[sib];
         }
-        resolved_id.operands.operand[1] = is_reg ? Operand::r16 : src;
-        resolved_id.operands.operand[2] = Operand::noopr;
-        resolved_id.operand_count       = 2;
+        resolved_id.set_operand(1, is_reg ? Operand::r16 : src);
+        resolved_id.set_operand(2, Operand::noopr);
+        resolved_id.set_operand_count(2);
         const auto total_len = static_cast<uint8_t>(prefix_info.length + modrm_len + 1);
         return { total_len, resolved_id };
     }
@@ -372,10 +382,10 @@ auto X64Traits::Decode2ByteOpcode(
         const uint8_t modrm_len = kLengthTable_ModRM[modrm];
         const auto is_reg       = (modrm & 0b11'000'000) == 0b11'000'000;
         auto resolved_id        = instr_id;
-        resolved_id.operands.operand[0] = is_reg ? Operand::r8 : Operand::m8;
-        resolved_id.operands.operand[1] = Operand::noopr;
-        resolved_id.operands.operand[2] = Operand::noopr;
-        resolved_id.operand_count       = 1;
+        resolved_id.set_operand(0, is_reg ? Operand::r8 : Operand::m8);
+        resolved_id.set_operand(1, Operand::noopr);
+        resolved_id.set_operand(2, Operand::noopr);
+        resolved_id.set_operand_count(1);
         const auto total_len = static_cast<uint8_t>(prefix_info.length + modrm_len + 1);
         return { total_len, resolved_id };
     }
@@ -384,7 +394,7 @@ auto X64Traits::Decode2ByteOpcode(
     case 0x59: {
         auto resolved_id = instr_id;
         if (prefix_info.rex_w()) {
-            resolved_id.operands.operand[0] = ResolveOperandSize(Operand::r32, true, false);
+            resolved_id.set_operand(0, ResolveOperandSize(Operand::r32, true, false));
         }
         const auto total_len = static_cast<uint8_t>(prefix_info.length + 2);
         return { total_len, resolved_id };
@@ -399,16 +409,15 @@ auto X64Traits::Decode2ByteOpcode(
         uint8_t modrm_len = kLengthTable_ModRM[modrm];
         const auto& form = kOperandFormTable_Ev_Gv[modrm];
         auto resolved_id = instr_id;
-        resolved_id.operands = { { form.operand[0], form.operand[1], Operand::imm8 } };
+        resolved_id.set_operands(Operands{ { form.operand[0], form.operand[1], Operand::imm8 } });
+        resolved_id.set_operand_count(3);
         if (ModrmHasSib(modrm)) {
             const auto sib = buffer[prefix_info.length + 3];
             if ((modrm & 0b11'000'000u) == 0b00'000'000u
                 && (sib & 0b000'000'111u) == 0b000'000'101u) modrm_len = static_cast<uint8_t>(modrm_len + 4);
             resolved_id = ResolveSibMarkers(resolved_id, sib);
         }
-        const auto [length, instrId] = ApplyPrefixSizes(
-            { static_cast<uint8_t>(modrm_len + 2), resolved_id }, prefix_info);
-        return { static_cast<uint8_t>(prefix_info.length + length), instrId };
+        return AddPrefixLength(ApplyPrefixSizes({ static_cast<uint8_t>(modrm_len + 2), resolved_id }, prefix_info), prefix_info);
     }
 
     // ModR/M-based Ev,Gv,CL forms
@@ -420,7 +429,8 @@ auto X64Traits::Decode2ByteOpcode(
         uint8_t modrm_len = kLengthTable_ModRM[modrm];
         const auto& form = kOperandFormTable_Ev_Gv[modrm];
         auto resolved_id = instr_id;
-        resolved_id.operands = { { form.operand[0], form.operand[1], Operand::cl } };
+        resolved_id.set_operands(Operands{ { form.operand[0], form.operand[1], Operand::cl } });
+        resolved_id.set_operand_count(3);
         if (ModrmHasSib(modrm)) {
             if (buffer.size() <= static_cast<size_t>(prefix_info.length + 3)) {
                 return ERR_INSUFFICIENT_BUFFER;
@@ -430,9 +440,7 @@ auto X64Traits::Decode2ByteOpcode(
                 && (sib & 0b000'000'111u) == 0b000'000'101u) modrm_len = static_cast<uint8_t>(modrm_len + 4);
             resolved_id = ResolveSibMarkers(resolved_id, sib);
         }
-        const auto [length, instrId] = ApplyPrefixSizes(
-            { static_cast<uint8_t>(modrm_len + 1), resolved_id }, prefix_info);
-        return { static_cast<uint8_t>(prefix_info.length + length), instrId };
+        return AddPrefixLength(ApplyPrefixSizes({ static_cast<uint8_t>(modrm_len + 1), resolved_id }, prefix_info), prefix_info);
     }
 
     // 0F AE group: prefix-selected table dispatch (see kInstrIdTable_0F_AE_*)
@@ -458,17 +466,16 @@ auto X64Traits::Decode2ByteOpcode(
         const bool has_f3 = prefix_info.rep_byte == static_cast<uint8_t>(Prefix::REPE);
 
         auto result = GetInstructionDescriptor_0F_AE(modrm, modrm_len, has_f3, has_66);
-        if (result.length >= 0xE0) {
+        if (!result.valid()) {
             return result;
         }
         // F3 register forms (RDFSBASE/RDGSBASE/WRFSBASE/WRGSBASE) carry r32;
         // ApplyPrefixSizes upgrades to r64 when REX.W is present.
         // CLRSSBSY m64 is unaffected by ApplyPrefixSizes.
         if (has_f3) {
-            const auto [length, instrId] = ApplyPrefixSizes(result, prefix_info);
-            return { static_cast<uint8_t>(prefix_info.length + length), instrId };
+            return AddPrefixLength(ApplyPrefixSizes(result, prefix_info), prefix_info);
         }
-        return { static_cast<uint8_t>(prefix_info.length + result.length), result.instrId };
+        return AddPrefixLength(result, prefix_info);
     }
 
     // ModR/M-based multibyte NOP (0F 1F /0)
@@ -518,12 +525,11 @@ auto X64Traits::Decode2ByteOpcode(
         }
 
         auto result = GetInstructionDescriptor_0F_00(modrm, modrm_len);
-        if (result.length >= 0xE0) {
+        if (!result.valid()) {
             return result;
         }
         // SLDT r32 / STR r32 are upgraded to r64 by REX.W; r16/m16 are unaffected.
-        const auto [length, instrId] = ApplyPrefixSizes(result, prefix_info);
-        return { static_cast<uint8_t>(prefix_info.length + length), instrId };
+        return AddPrefixLength(ApplyPrefixSizes(result, prefix_info), prefix_info);
     }
 
     // 0F 01 group: table-driven; ApplyPrefixSizes upgrades SMSW r32→r64, others unaffected
@@ -546,11 +552,10 @@ auto X64Traits::Decode2ByteOpcode(
         }
 
         auto result = GetInstructionDescriptor_0F_01(modrm, modrm_len);
-        if (result.length >= 0xE0) {
+        if (!result.valid()) {
             return result;
         }
-        const auto [length, instrId] = ApplyPrefixSizes(result, prefix_info);
-        return { static_cast<uint8_t>(prefix_info.length + length), instrId };
+        return AddPrefixLength(ApplyPrefixSizes(result, prefix_info), prefix_info);
     }
 
     // 0F 20-23: MOV to/from control registers (0F 20/22) and debug registers (0F 21/23)
@@ -590,26 +595,24 @@ auto X64Traits::Decode2ByteOpcode(
         }
 
         auto result = GetInstructionDescriptor_0F_C7(modrm, modrm_len);
-        if (result.length >= 0xE0) {
+        if (!result.valid()) {
             return result;
         }
 
         // REX.W on CMPXCHG8B → CMPXCHG16B m128 (identity + operand both change)
-        if (result.instrId.opcode == OpcodeId::CMPXCHG8B && prefix_info.rex_w()) {
-            return { static_cast<uint8_t>(prefix_info.length + result.length),
+        if (result.opcode() == OpcodeId::CMPXCHG8B && prefix_info.rex_w()) {
+            return { static_cast<uint8_t>(prefix_info.length + result.length()),
                      IID(CMPXCHG16B, m128) };
         }
         // F3 on RDSEED → RDPID r32 (identity change; still apply size upgrade)
-        if (result.instrId.opcode == OpcodeId::RDSEED &&
+        if (result.opcode() == OpcodeId::RDSEED &&
             prefix_info.rep_byte == static_cast<uint8_t>(Prefix::REPE)) {
-            const auto [length, instrId] = ApplyPrefixSizes(
-                { result.length, IID(RDPID, r32) }, prefix_info);
-            return { static_cast<uint8_t>(prefix_info.length + length), instrId };
+            return AddPrefixLength(
+                ApplyPrefixSizes({ result.length(), IID(RDPID, r32) }, prefix_info), prefix_info);
         }
         // RDRAND/RDSEED carry r32 → ApplyPrefixSizes upgrades to r64 (REX.W) or r16 (66h)
         // Memory operands (m, m64) pass through ApplyPrefixSizes unchanged.
-        const auto [length, instrId] = ApplyPrefixSizes(result, prefix_info);
-        return { static_cast<uint8_t>(prefix_info.length + length), instrId };
+        return AddPrefixLength(ApplyPrefixSizes(result, prefix_info), prefix_info);
     }
 
     // 0F 18 Group 16: PREFETCHNTA/T0/T1/T2 (mem forms /0-/3); reserved-NOP for all other encodings
@@ -688,7 +691,7 @@ auto X64Traits::Decode2ByteOpcode(
         }
         const auto modrm = buffer[prefix_info.length + 2];
         auto result = DecodeOpcodeExtension_2byte(opcode2, modrm);
-        if (result.length >= 0xE0) {
+        if (!result.valid()) {
             return result;
         }
         // mod!=11,r/m=100 → SIB byte follows; resolve stack markers and the
@@ -697,12 +700,12 @@ auto X64Traits::Decode2ByteOpcode(
             const auto sib = buffer[prefix_info.length + 3];
             if ((modrm & 0b11'000'000u) == 0b00'000'000u
                 && (sib & 0b000'000'111u) == 0b000'000'101u) {
-                result.length = static_cast<uint8_t>(result.length + 4);
+                result = result.with_length(static_cast<uint8_t>(result.length() + 4));
             }
-            result.instrId = ResolveSibMarkers(result.instrId, sib);
+            result = result.with_instruction_id(
+                ResolveSibMarkers(result.to_instruction_id(), sib));
         }
-        const auto [length, instrId] = ApplyPrefixSizes(result, prefix_info);
-        return { static_cast<uint8_t>(prefix_info.length + length), instrId };
+        return AddPrefixLength(ApplyPrefixSizes(result, prefix_info), prefix_info);
     }
 
     // 0F C3 /r: MOVNTI m32,r32 (memory destination only), REX.W -> m64,r64
@@ -731,8 +734,8 @@ auto X64Traits::Decode2ByteOpcode(
 
         auto resolved_id = instr_id;
         if (prefix_info.rex_w()) {
-            resolved_id.operands.operand[0] = ResolveOperandSize(Operand::m32, true, false);
-            resolved_id.operands.operand[1] = ResolveOperandSize(Operand::r32, true, false);
+            resolved_id.set_operand(0, ResolveOperandSize(Operand::m32, true, false));
+            resolved_id.set_operand(1, ResolveOperandSize(Operand::r32, true, false));
         }
 
         const auto total_len = static_cast<uint8_t>(prefix_info.length + modrm_len + 1);
@@ -777,12 +780,11 @@ static constexpr auto DecodeModrmWithImmediate(const PrefixInfo& prefix_info,
     uint8_t modrm_len = kLengthTable_ModRM[modrm];
 
     const auto& [operand] = operand_form_table[modrm];
-    const auto imm_operand = instr_id.operands.operand[1]; // e.g. imm8 or imm32
-    InstructionId resolved_id = {
-        instr_id.opcode,
-        3,
-        Operands{{ operand[0], operand[1], imm_operand, Operand::noopr }}
-    };
+    const auto imm_operand = instr_id.operand(1); // e.g. imm8 or imm32
+    auto resolved_id = instr_id;
+    resolved_id.set_operands(
+        Operands{{ operand[0], operand[1], imm_operand, Operand::noopr }});
+    resolved_id.set_operand_count(3);
 
     // rm=100 (and mod!=11) → SIB byte follows; resolve stack markers. The
     // mandatory disp32 (SIB.base=101) only applies at mod=00.
@@ -908,20 +910,10 @@ inline auto X64Traits::ProcessPrefix(gsl::span<const uint8_t> buffer) noexcept -
     return { info, ErrorCode::OK };
 }
 
-// Entry point: enforces the architectural 15-byte total-length limit on the
-// fully decoded instruction (prefixes + opcode + ModRM/disp/imm), mirroring
-// the #GP a CPU raises for over-long instructions. Error results
-// (length >= 0xE0) pass through unchanged.
+// Pack checks the total length before it is narrowed to four bits.
 auto X64Traits::Disasm(gsl::span<const uint8_t> buffer) noexcept -> DecodedInstruction
 {
-    auto result = DecodeInstruction(buffer);
-    if (result.length >= 0xE0) {
-        return result;
-    }
-    if (result.length > MAX_INSTRUCTION_LENGTH) {
-        return ERR_UNDEFINED_INSTRUCTION;
-    }
-    return result;
+    return DecodeInstruction(buffer);
 }
 
 // Builds the PrefixInfo for a single leading legacy/REX prefix byte, exactly
@@ -1102,7 +1094,7 @@ auto X64Traits::Decode1Byte(const PrefixInfo& prefix_info, gsl::span<const uint8
         }
 
         auto resolved_id = instr_id;
-        const auto form_index = static_cast<uint32_t>(resolved_id.operands.operand[0]);
+        const auto form_index = static_cast<uint32_t>(resolved_id.operand(0));
         // Valid tables sit at slots 1-4 and 6-8 (0 and 5 are nullptr above);
         // any other marker value leaves the operands untouched.
         if (form_index - 1 < 4 || form_index - 6 < 3) {
@@ -1110,8 +1102,8 @@ auto X64Traits::Decode1Byte(const PrefixInfo& prefix_info, gsl::span<const uint8
             if (form.operand[0] == Operand::invalid) {
                 return ERR_UNDEFINED_INSTRUCTION;
             }
-            resolved_id.operands = form;
-            resolved_id.operand_count = 2;
+            resolved_id.set_operands(form);
+            resolved_id.set_operand_count(2);
         }
 
         // Resolve SIB-dispatch markers (m* vs stack_m*) before size fixups.
@@ -1119,33 +1111,33 @@ auto X64Traits::Decode1Byte(const PrefixInfo& prefix_info, gsl::span<const uint8
             resolved_id = ResolveSibMarkers(resolved_id, sib);
         }
 
-        DecodedInstruction out;
         if (!prefix_info.has_prefix.HasOverriding()) {
             // No 66h/67h/segment/REX prefix: ApplyPrefixSizes is a no-op
             // (LOCK/REP prefixes never reach its fixups), so skip the call
-            // and the DecodedInstruction copy entirely.
-            out = { static_cast<uint8_t>(prefix_info.length + modrm_len), resolved_id };
-        } else {
-            out = ApplyPrefixSizes({ modrm_len, resolved_id }, prefix_info);
-            out.length = static_cast<uint8_t>(prefix_info.length + out.length);
+            // and pack the result directly.
+            return { static_cast<uint8_t>(prefix_info.length + modrm_len), resolved_id };
         }
-        return out;
+        return AddPrefixLength(ApplyPrefixSizes({ modrm_len, resolved_id }, prefix_info), prefix_info);
     }
 
     // length depends on ModR/M and includes a 1-byte immediate
     case 0xA1: {
         auto di = DecodeModrmWithImmediate(prefix_info, buffer, instr_id, 1, kOperandFormTable_Gv_Ev);
-        if (di.length >= 0xE0) return di;
-        auto raw = ApplyPrefixSizes({ static_cast<uint8_t>(di.length - prefix_info.length), di.instrId }, prefix_info);
-        return { static_cast<uint8_t>(prefix_info.length + raw.length), raw.instrId };
+        if (!di.valid()) return di;
+        return AddPrefixLength(
+            ApplyPrefixSizes({ static_cast<uint8_t>(di.length() - prefix_info.length),
+                               di.to_instruction_id() }, prefix_info),
+            prefix_info);
     }
 
     // length depends on ModR/M and includes a 4-byte immediate
     case 0xA4: {
         auto di = DecodeModrmWithImmediate(prefix_info, buffer, instr_id, 4, kOperandFormTable_Gv_Ev);
-        if (di.length >= 0xE0) return di;
-        auto raw = ApplyPrefixSizes({ static_cast<uint8_t>(di.length - prefix_info.length), di.instrId }, prefix_info);
-        return { static_cast<uint8_t>(prefix_info.length + raw.length), raw.instrId };
+        if (!di.valid()) return di;
+        return AddPrefixLength(
+            ApplyPrefixSizes({ static_cast<uint8_t>(di.length() - prefix_info.length),
+                               di.to_instruction_id() }, prefix_info),
+            prefix_info);
     }
 
     // opcode has opcode-extension dispatch based on ModR/M
@@ -1156,7 +1148,7 @@ auto X64Traits::Decode1Byte(const PrefixInfo& prefix_info, gsl::span<const uint8
 
         const auto modrm = buffer[prefix_info.length + 1];
         auto dispatch_result = DecodeOpcodeExtension(opcode, modrm);
-        if (dispatch_result.length >= 0xE0) {
+        if (!dispatch_result.valid()) {
             return dispatch_result;
         }
 
@@ -1169,26 +1161,28 @@ auto X64Traits::Decode1Byte(const PrefixInfo& prefix_info, gsl::span<const uint8
             const auto sib = buffer[prefix_info.length + 2];
             if ((modrm & 0b11'000'000u) == 0b00'000'000u
                 && (sib & 0b000'000'111u) == 0b000'000'101u) {
-                dispatch_result.length = static_cast<uint8_t>(dispatch_result.length + 4);
+                dispatch_result = dispatch_result.with_length(
+                    static_cast<uint8_t>(dispatch_result.length() + 4));
             }
             // Resolve SIB-dispatch markers (m* vs stack_m*) before size fixups.
-            dispatch_result.instrId = ResolveSibMarkers(dispatch_result.instrId, sib);
+            dispatch_result = dispatch_result.with_instruction_id(
+                ResolveSibMarkers(dispatch_result.to_instruction_id(), sib));
             // FF /2,/4,/6 and 8F /0 force the memory operand to m64 in the shared
             // helper, bypassing the marker; recover the RSP-base stack form
             // (SIB.base=100) here so it matches every other memory operand.
             if ((opcode == 0xFF || opcode == 0x8F)
                 && (sib & 0b000'000'111u) == 0b000'000'100u) {
-                for (uint8_t i = 0; i < dispatch_result.instrId.operand_count; ++i) {
-                    if (dispatch_result.instrId.operands.operand[i] == Operand::m64) {
-                        dispatch_result.instrId.operands.operand[i] = Operand::stack_m64;
+                auto stack_id = dispatch_result.to_instruction_id();
+                for (uint8_t i = 0; i < stack_id.operand_count(); ++i) {
+                    if (stack_id.operand(i) == Operand::m64) {
+                        stack_id.set_operand(i, Operand::stack_m64);
                     }
                 }
+                dispatch_result = dispatch_result.with_instruction_id(stack_id);
             }
         }
 
-        dispatch_result = ApplyPrefixSizes(dispatch_result, prefix_info);
-        dispatch_result.length = static_cast<uint8_t>(prefix_info.length + dispatch_result.length);
-        return dispatch_result;
+        return AddPrefixLength(ApplyPrefixSizes(dispatch_result, prefix_info), prefix_info);
     }
 
     // x87 floating-point family (D8-DF), dispatched by opcode + ModR/M.
@@ -1200,7 +1194,7 @@ auto X64Traits::Decode1Byte(const PrefixInfo& prefix_info, gsl::span<const uint8
         const auto x87_opcode = buffer[prefix_info.length];
         const auto modrm = buffer[prefix_info.length + 1];
         auto result = GetInstructionDescriptor_x87(x87_opcode, modrm, kLengthTable_ModRM[modrm]);
-        if (result.length >= 0xE0) {
+        if (!result.valid()) {
             return result;
         }
 
@@ -1211,22 +1205,21 @@ auto X64Traits::Decode1Byte(const PrefixInfo& prefix_info, gsl::span<const uint8
             }
             const auto sib = buffer[prefix_info.length + 2];
             if ((sib & 0b000'000'111u) == 0b000'000'101u) {
-                result.length = static_cast<uint8_t>(result.length + 4);
+                result = result.with_length(static_cast<uint8_t>(result.length() + 4));
             }
         }
-        result.length = static_cast<uint8_t>(prefix_info.length + result.length);
-        return result;
+        return AddPrefixLength(result, prefix_info);
     }
 
     // MOV r/m16, Sreg (0x8C) and MOV Sreg, r/m16 (0x8E)
-    // instr_id.operands.operand[0] is the abstract form (Sw_Ev or Ev_Sw), used as
+    // instr_id.operand(0) is the abstract form (Sw_Ev or Ev_Sw), used as
     // index into kOperandFormTable_ModRM to select the correct per-ModRM operand table
     case 0xAC: {
         if (buffer.size() <= static_cast<size_t>(prefix_info.length + 1)) {
             return ERR_INSUFFICIENT_BUFFER;
         }
         const auto modrm = buffer[prefix_info.length + 1];
-        const auto form_index = static_cast<uint8_t>(instr_id.operands.operand[0]);
+        const auto form_index = static_cast<uint8_t>(instr_id.operand(0));
         const auto* form_table = kOperandFormTable_ModRM[form_index];
         if (form_table == nullptr) {
             return ERR_UNDEFINED_INSTRUCTION;
@@ -1236,7 +1229,9 @@ auto X64Traits::Decode1Byte(const PrefixInfo& prefix_info, gsl::span<const uint8
             return ERR_UNDEFINED_INSTRUCTION;
         }
         uint8_t modrm_len = kLengthTable_ModRM[modrm];
-        InstructionId resolved = { instr_id.opcode, 2, form };
+        auto resolved = instr_id;
+        resolved.set_operands(form);
+        resolved.set_operand_count(2);
         // rm=100 (and mod!=11) → SIB byte follows; resolve stack markers. The
         // mandatory disp32 (SIB.base=101) only applies at mod=00.
         if (ModrmHasSib(modrm)) {
@@ -1267,15 +1262,15 @@ auto X64Traits::Decode1Byte(const PrefixInfo& prefix_info, gsl::span<const uint8
         const auto rex_w = prefix_info.rex_w();
         const auto has_66 = prefix_info.has_prefix.has_66 != 0;
         auto iid = instr_id;
-        iid.operands.operand[0] = Operand::r32;
+        iid.set_operand(0, Operand::r32);
         uint8_t imm_size { 0 };
         if (rex_w) {
-            iid.operands.operand[0] = Operand::r64;
-            iid.operands.operand[1] = Operand::imm64;
+            iid.set_operand(0, Operand::r64);
+            iid.set_operand(1, Operand::imm64);
             imm_size = 8;
         } else if (has_66) {
-            iid.operands.operand[0] = Operand::r16;
-            iid.operands.operand[1] = Operand::imm16;
+            iid.set_operand(0, Operand::r16);
+            iid.set_operand(1, Operand::imm16);
             imm_size = 2;
         } else {
             imm_size = 4; // default: imm32
@@ -1299,7 +1294,7 @@ auto X64Traits::Decode1Byte(const PrefixInfo& prefix_info, gsl::span<const uint8
             return { static_cast<uint8_t>(prefix_info.length + 1), IID(PAUSE) };
         }
         const auto adjusted = ApplyPrefixSizes({ tag.instr_len, instr_id }, prefix_info);
-        return { static_cast<uint8_t>(prefix_info.length + adjusted.length), adjusted.instrId };
+        return AddPrefixLength(adjusted, prefix_info);
     }
 
     default:

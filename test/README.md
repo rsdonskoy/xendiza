@@ -99,6 +99,25 @@ Tests the public API surface exposed from `xendiza.hpp` and the C ABI shim in `x
 
 Test count evolves with coverage expansion; use `ctest -N` in your build directory for the current number.
 
+### `test_decode_result_token.cpp`
+Tests the packed 64-bit decode result (`DecodedInstruction` /
+`xendiza_decoded_instruction_t`) and the accessor surface.
+
+**Coverage:**
+- Result-word layout: length nibble, 12-bit opcode, five 9-bit operand slots,
+  and 3-bit operand count; error words have zero length and carry the error
+  code in bits 4..11
+- `length()`, `valid()`, `error()`, `instruction_id()`, `opcode()`,
+  `operand_count()`, `operand(index)`, `to_instruction_id()`,
+  `with_length()`, `with_instruction_id()` and their C counterparts
+- Round-trips with 0..5 operands, unused slots, invalid indices, and failed
+  words; C ABI parity with the C++ accessors
+- Compile-time probe: valid five-operand descriptor packing passes, while
+  six operands, overflowing opcode/operand fields, and invalid active
+  operands are rejected at compile time
+
+Test count evolves with coverage expansion; use `ctest -N` in your build directory for the current number.
+
 ---
 
 ### `test_2byte_opcodes.cpp`
@@ -190,7 +209,7 @@ Test count evolves with coverage expansion; use `ctest -N` in your build directo
 - **0x40-0x4F = INC/DEC r32** (the single biggest 32-vs-64 divergence; in x64 these are REX prefixes). All 16 forms + `0x66` shrink to `r16`.
 - PUSH/POP r32 (`0x50-0x5F`), normalized from `r64`
 - No-operand instructions: `NOP`, `RET`, `CLC/STC/CLI/STI/CLD/STD/CMC/HLT`, `CWDE/CDQ`, `PUSHFQ/POPFQ`, `SAHF/LAHF`, `XLAT`, `INT3`, `IRETD` (32-bit form), `LEAVE`, `RETF`
-- Legacy opcodes the shared table marks invalid in 32-bit mode (asserting current behavior): `PUSHA/POPA`, `PUSH/POP ES`, `PUSH CS`, BCD-adjusts (`DAA/DAS/AAA/AAS`), `CALL far`, `JMP far`, `INTO`, `LES/LDS` (decode as length-1 INVALID). Note: `AAM`/`AAD` (`0xD4`/`0xD5`) used to fall in this set unintentionally; they are architecturally valid in 32-bit mode and are now decoded (see below).
+- Legacy opcodes the shared table marks invalid in 32-bit mode (asserting current behavior): `PUSHA/POPA`, `PUSH/POP ES`, `PUSH CS`, BCD-adjusts (`DAA/DAS/AAA/AAS`), `CALL far`, `JMP far`, `INTO`, `LES/LDS` (rejected with zero length and `UNKNOWN_ERROR`; `INVALID_OPCODE` is a dispatch placeholder and cannot be a successful identity). Note: `AAM`/`AAD` (`0xD4`/`0xD5`) used to fall in this set unintentionally; they are architecturally valid in 32-bit mode and are now decoded (see below).
 - Duplicate-prefix detection → `UNDEFINED_INSTRUCTION`: duplicate `LOCK`, `REP/REPNE`, `0x66`, `0x67`
 - Valid prefix combinations; segment prefixes are last-wins (no dedup)
 - **Segment-override composite memory operands across all 6 segments (ES/CS/SS/DS/FS/GS) × multiple widths** (`es_m8` … `gs_m64`), plus `moffs` composite forms (`fs_moffs32`, `gs_moffs8`, `cs_moffs32`), and the non-composited fall-through for `m32fp`/`m`/`m128`
@@ -244,14 +263,14 @@ scalar/packed with `66`/`F3` prefixes) and x87 `D8–DF` sequences, tiled
 together to ~1 MiB. The extension puts the two-byte escape dispatch and the
 x87 descriptor path inside the measured loop, next to the 1-byte legacy map.
 The measurement loop is identical to the bench: linear `Disasm<64>` sweep,
-advancing by `di.length`, with 1 warmup iteration followed by 5 timed
+advancing by `di.length()`, with 1 warmup iteration followed by 5 timed
 iterations. The best MiB/s across the 5 timed iterations is taken as the
 result, because environmental noise only ever slows a run.
 
 Before the throughput assertion, the test asserts two correctness constants:
 
 - `decoded` = 370,968 instructions per iteration
-- `checksum` = 1,569,480 (sum of `di.length + di.instrId.operand_count` per instruction)
+- `checksum` = 1,569,480 (sum of `di.length() + di.operand_count()` per instruction)
 
 These prevent a "faster but wrong" optimization from passing the gate and stop
 the compiler from eliding the decode loop.
@@ -478,6 +497,10 @@ cmake --build build-vcpkg-rel --config Release --target xendiza_bench
 ```
 
 ### Latest reference result (`--mb 8 --iters 30`, Release)
+
+> Historical measurement from the pre-packed-token build; use the `bench/README.md`
+> tables for current numbers. Benchmark loops consume the result through the
+> public accessors (e.g. `di.length()`, `di.operand_count()`, `di.operand(i)`).
 
 | Decoder | Throughput | Decode Rate |
 |--------|------------|-------------|

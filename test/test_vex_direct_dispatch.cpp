@@ -78,22 +78,24 @@ void ExpectCompleteResultMatch(const std::array<uint8_t, kVectorLength>& full,
     const auto oracle = OracleDecode64(input);
     const auto direct = Disasm<64>(input);
 
-    const bool match = direct.length == oracle.length
-        && direct.instrId.opcode == oracle.instrId.opcode
-        && direct.instrId.operand_count == oracle.instrId.operand_count
-        && direct.instrId.operands.operand == oracle.instrId.operands.operand;
+    bool match = direct.length() == oracle.length()
+        && direct.opcode() == oracle.opcode()
+        && direct.operand_count() == oracle.operand_count();
+    for (uint8_t i = 0; i < 5 && match; ++i) {
+        match = direct.operand(i) == oracle.operand(i);
+    }
     if (match) {
         return;
     }
 
     // Failure path only: dump the input and both complete results.
     ADD_FAILURE() << "mismatch for input=" << HexBytes(input)
-        << " oracle={length=" << static_cast<int>(oracle.length)
-        << " opcode=" << static_cast<int>(oracle.instrId.opcode)
-        << " operands=" << static_cast<int>(oracle.instrId.operand_count) << "}"
-        << " direct={length=" << static_cast<int>(direct.length)
-        << " opcode=" << static_cast<int>(direct.instrId.opcode)
-        << " operands=" << static_cast<int>(direct.instrId.operand_count) << "}";
+        << " oracle={length=" << static_cast<int>(oracle.length())
+        << " opcode=" << static_cast<int>(oracle.opcode())
+        << " operands=" << static_cast<int>(oracle.operand_count()) << "}"
+        << " direct={length=" << static_cast<int>(direct.length())
+        << " opcode=" << static_cast<int>(direct.opcode())
+        << " operands=" << static_cast<int>(direct.operand_count()) << "}";
 }
 
 // Every truncated length must match too: recognition-order differences

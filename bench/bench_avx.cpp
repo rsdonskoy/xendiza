@@ -95,13 +95,13 @@ auto DecodeXendiza(const std::vector<uint8_t>& corpus, bool is_64bit,
     while (off < corpus.size()) {
         auto span = gsl::span<const uint8_t>(corpus.data() + off, corpus.size() - off);
         const auto di = is_64bit ? xendiza::Disasm<64>(span) : xendiza::Disasm<32>(span);
-        if (di.length >= 0xE0 || di.length == 0) {
+        if (!di.valid()) {
             lengths.push_back(0);
             ++off;
         } else {
-            lengths.push_back(static_cast<uint8_t>(di.length));
-            checksum += di.length;
-            off += di.length;
+            lengths.push_back(static_cast<uint8_t>(di.length()));
+            checksum += di.length();
+            off += di.length();
             ++decoded;
         }
     }
@@ -205,12 +205,14 @@ auto TimeZydis(const std::vector<uint8_t>& corpus, bool is_64bit,
 template <bool FullMetadata>
 inline void AccumulateXendizaChecksum(const xendiza::DecodedInstruction& di, uint64_t& checksum)
 {
-    checksum += di.length;
+    checksum += di.length();
     if constexpr (FullMetadata) {
-        checksum += static_cast<uint16_t>(di.instrId.opcode);
-        checksum += di.instrId.operand_count;
-        for (const auto operand : di.instrId.operands.operand) {
-            checksum += static_cast<uint16_t>(operand);
+        checksum += static_cast<uint16_t>(di.opcode());
+        checksum += di.operand_count();
+        // Consume all five packed operand slots through the public accessor so
+        // the full-metadata row charges only the result-token extraction cost.
+        for (uint8_t i = 0; i < 5; ++i) {
+            checksum += static_cast<uint16_t>(di.operand(i));
         }
     }
 }
@@ -236,12 +238,12 @@ auto TimeXendiza(const std::vector<uint8_t>& corpus, bool is_64bit,
             while (off < corpus.size()) {
                 auto span = gsl::span<const uint8_t>(corpus.data() + off, corpus.size() - off);
                 const auto di = is_64bit ? xendiza::Disasm<64>(span) : xendiza::Disasm<32>(span);
-                if (di.length >= 0xE0 || di.length == 0) {
+                if (!di.valid()) {
                     ++off;
                 } else {
                     ++local_decoded;
                     AccumulateXendizaChecksum<FullMetadata>(di, local_checksum);
-                    off += di.length;
+                    off += di.length();
                 }
             }
         }

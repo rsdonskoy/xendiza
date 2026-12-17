@@ -62,10 +62,10 @@ TEST(AbiBaseline, LayoutSizesStable)
 {
     // The C and C++ structures are the public contract.  Exact sizes include
     // the compiler's padding and must stay stable.
-    EXPECT_EQ(sizeof(Operands), 4 * sizeof(Operand));
-    EXPECT_EQ(sizeof(InstructionId), size_t{12});
-    EXPECT_EQ(sizeof(DecodedInstruction), size_t{14});
-    EXPECT_EQ(sizeof(xendiza_decoded_instruction_t), size_t{14});
+    EXPECT_EQ(sizeof(Operands), 5 * sizeof(Operand));
+    EXPECT_EQ(sizeof(InstructionId), size_t{8});
+    EXPECT_EQ(sizeof(DecodedInstruction), size_t{8});
+    EXPECT_EQ(sizeof(xendiza_decoded_instruction_t), size_t{8});
 }
 
 } // namespace xendiza

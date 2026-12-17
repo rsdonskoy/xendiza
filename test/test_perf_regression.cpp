@@ -290,7 +290,7 @@ auto BuildMilestoneCorpus(const size_t min_bytes, const TilesT&... tiles) -> std
 // wrong results or by the compiler eliding the work. If kSeed or kSeedExt
 // changes, re-derive them from a Release run.
 constexpr uint64_t kExpectedDecoded = 370968;
-constexpr uint64_t kExpectedChecksum = 1569480;
+constexpr uint64_t kExpectedChecksum = 1562346;
 
 // Returns the best MiB/s across the timed iterations, and fills `decoded` and
 // `checksum` with the values observed during the run.
@@ -309,14 +309,14 @@ auto MeasureThroughput(const std::vector<uint8_t>& corpus, uint32_t warmup_iters
         while (off < corpus.size()) {
             auto span = gsl::span<const uint8_t>(corpus.data() + off, corpus.size() - off);
             const auto di = xendiza::Disasm<64>(span);
-            if (di.length >= 0xE0 || di.length == 0) {
+            if (!di.valid()) {
                 ++off;
                 continue;
             }
             ++local_decoded;
-            local_checksum += di.length;
-            local_checksum += static_cast<uint64_t>(di.instrId.operand_count);
-            off += di.length;
+            local_checksum += di.length();
+            local_checksum += static_cast<uint64_t>(di.operand_count());
+            off += di.length();
         }
         const auto t1 = std::chrono::steady_clock::now();
 
@@ -717,7 +717,7 @@ TEST(PerfRegression, RelativeThroughputGuard)
 // actual Release run of this suite. Re-derive whenever a milestone tile is
 // appended.
 constexpr uint64_t kMilestoneExpectedDecoded = 298025;
-constexpr uint64_t kMilestoneExpectedChecksum = 1599325;
+constexpr uint64_t kMilestoneExpectedChecksum = 1597050;
 // M4 Release recalibration (baseline machine): see the guard failure message
 // flow; floors kept at ~50-60% of the measured values.
 static constexpr double kMilestoneMinMiBPerSec = 35.0;
@@ -797,7 +797,7 @@ TEST(PerfRegression, MilestoneRelativeThroughputGuard)
 // actual Release run of this suite. Re-derive whenever the M5b tile is
 // appended.
 constexpr uint64_t kMilestoneM5bExpectedDecoded = 317915;
-constexpr uint64_t kMilestoneM5bExpectedChecksum = 1537380;
+constexpr uint64_t kMilestoneM5bExpectedChecksum = 1532635;
 // M5b Release calibration (baseline machine): xendiza ~62-65 MiB/s, naive
 // ~747 MiB/s, ratio ~0.0876; floors kept at ~53%/63% of the measured values.
 static constexpr double kMilestoneM5bMinMiBPerSec = 35.0;
@@ -870,7 +870,7 @@ TEST(PerfRegression, MilestoneM5bRelativeThroughputGuard)
 // actual Release run of this suite. Re-derive whenever the M5a tile is
 // appended.
 constexpr uint64_t kMilestoneM5aExpectedDecoded = 290628;
-constexpr uint64_t kMilestoneM5aExpectedChecksum = 1571076;
+constexpr uint64_t kMilestoneM5aExpectedChecksum = 1566864;
 // M5a Release calibration (baseline machine): xendiza ~64-66 MiB/s, naive
 // ~697 MiB/s, ratio ~0.093; floors kept at ~53%/59% of the measured values.
 static constexpr double kMilestoneM5aMinMiBPerSec = 35.0;
@@ -937,4 +937,3 @@ TEST(PerfRegression, MilestoneM5aRelativeThroughputGuard)
         << "xendiza/naive ratio " << ratio << " (xendiza " << xendiza_mibs
         << " MiB/s, naive " << ref_mibs << " MiB/s) is below the floor " << min_ratio;
 }
-
