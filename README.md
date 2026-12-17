@@ -40,6 +40,27 @@ Supported overloads:
 - `DecodedInstruction xendiza::Disasm<32>(gsl::span<const uint8_t>)`
 - `DecodedInstruction xendiza::Disasm<32>(gsl::span<const std::byte>)`
 
+### Result token
+
+Every decode result is one packed 64-bit word (`DecodedInstruction` in C++,
+`xendiza_decoded_instruction_t` in C):
+
+- bits 0..3: instruction length in bytes (1..15 on success, 0 on error)
+- bits 4..15: 12-bit abstract opcode id
+- bits 16..60: five 9-bit operand slots, slot `i` at bit `16 + 9 * i`
+- bits 61..63: operand count (0..5)
+
+Use the accessors rather than the raw `value` field:
+`length()`, `valid()`, `error()`, `instruction_id()`, `opcode()`,
+`operand_count()`, `operand(index)`, `to_instruction_id()`, `with_length()`,
+and `with_instruction_id()` in C++.  The C counterparts are
+`xendiza_decoded_instruction_length`, `_valid`, `_error`, `_id`, `_opcode`,
+`_operand_count`, and `_operand`.  Unused slots read back as `Operand::noopr`
+within a valid word (0 in C), failed words read back zero identity and length
+with the error code in bits 4..11, and out-of-range or failed operand reads
+return `Operand::invalid` / `XENDIZA_OPERAND_INVALID`.  A zero length on a
+success is never produced; failures store the error code in the word instead.
+
 ### C ABI
 
 ```c
@@ -47,6 +68,8 @@ Supported overloads:
 
 uint8_t code[] = { 0x90, 0x90 };
 xendiza_decoded_instruction_t out = xendiza_disasm64(code, sizeof(code));
+uint8_t len = xendiza_decoded_instruction_length(out);
+uint16_t op = xendiza_decoded_instruction_opcode(out);
 ```
 
 ## Core Files
@@ -74,6 +97,13 @@ xendiza_decoded_instruction_t out = xendiza_disasm64(code, sizeof(code));
 cmake -S . -B build -DCMAKE_PREFIX_PATH="<YOUR_CMAKE_PREFIX_PATH>"
 cmake --build build
 ```
+
+The packed result-token ABI replaces the old `DecodedInstruction` /
+`xendiza_decoded_instruction_t` layout (both are now 8 bytes) and the public
+accessors are header-only.  After pulling this change, remove any existing
+build directory and configure from a clean tree so every translation unit is
+rebuilt against the new headers; incremental builds over stale object files
+are not supported.
 
 ### Run tests
 
@@ -114,8 +144,9 @@ Current suites:
 - `VexA3Test` — AVX2 VSIB/gather forms and architectural register-overlap legality
 - `AbiBaselineTest` — C/C++ ABI and numeric compatibility baseline for pre-existing identifiers
 - `VexForms` — dual-mode regressions for VEX encoding subforms, immediate-shift groups, lane forms, string comparisons, mask moves, and scalar moves
+- `DecodeResultToken` — packed 64-bit result word layout/accessors, C ABI parity, five-slot operand packing, and compile-time descriptor checks
 
-Latest full Release run: **910 tests from 35 test suites passed**. For a new run, use `ctest --output-on-failure` in your build directory.
+Latest full Release run: **1042 GoogleTest tests from 45 test suites passed** (plus the C-client and compile-probe checks under CTest). For a new run, use `ctest --output-on-failure` in your build directory.
 
 ## Benchmark
 

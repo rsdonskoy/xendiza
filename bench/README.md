@@ -179,8 +179,9 @@ Each run reports four rows:
 
 - `xendiza-length`: consumes only `length`, preserving the historical timing
   metric and the Zydis comparison.
-- `xendiza-full`: consumes `length`, opcode, operand count and all four
-  operands, preventing LTO from discarding semantic decode work as unused.
+- `xendiza-full`: consumes `length`, opcode, operand count and all five
+  operands through the public accessors, preventing LTO from discarding
+  semantic decode work as unused.
   Its checksum intentionally differs from the length-only checksum.
 - `empty-floor`: replays the per-instruction length stream collected by the
   correctness gate, retaining the outer loop, dependent offset update, error
@@ -270,6 +271,88 @@ decode. On this workload xendiza is currently about **2.7-3.1×** faster
 (length-only metric, both LTO settings), while the
 checksum parity confirms both decoders agree on every instruction boundary in the
 corpus. This benchmark is intended as a regression guard and optimization target.
+
+### Packed result token comparison (pack-decode-result-token)
+
+Baseline is the pre-packed-result-token state of the branch (`DecodedInstruction`
+held a 14-byte `uint8_t length` + `InstructionId` aggregate). The original
+timing comparison below used the first five-slot implementation with an
+8-byte result and a 14-byte table identity. Measured on the same host:
+Windows 11 Pro 10.0.26300, 12th Gen Intel Core i5-12500T (6 cores / 12 logical
+processors), MSVC 19.44.35230.0 / VS 2022 17.14, Ninja, `Release`,
+`-DXENDIZA_ENABLE_LTO=OFF`, `-DXENDIZA_BENCH_WITH_ZYDIS=ON`. Each binary was
+run five times sequentially from its own build directory and the median is
+reported. Corpus identifiers: `corpus_avx.bin` 8,387,113 bytes
+(`8b9a523461094f4b32a3147647a25bad656abeb87af7f926f470b22af4c033dc`),
+`corpus_avx2.bin` 8,387,734 bytes
+(`a4a796311fd5ebaa3d3a743a187d990012447c7e533e01f828fb81f7a9610f72`);
+legacy benchmark `--mb 8 --iters 40` (8,388,615-byte seed-tiled corpus).
+
+Legacy disassembler benchmark (`xendiza_bench.exe --mb 8 --iters 40`):
+
+| Metric | Baseline | Packed result token |
+|---|---:|---:|
+| Throughput | 60.52 MiB/s | 96.26 MiB/s |
+| Decode rate | 21.69 Minsn/s | 34.50 Minsn/s |
+| decoded | 114,679,800 | 114,679,800 |
+| errors | 0 | 0 |
+| checksum | 518,182,800 | 518,182,800 |
+
+AVX/AVX2 (`xendiza_bench_avx.exe --inner-iters 10 --samples 10`, best-of-10,
+64-bit, non-LTO, 5-run medians):
+
+| ISA | Metric | Baseline | Packed result token |
+|---|---|---:|---:|
+| AVX  | xendiza-length | 113.93 MiB/s | 123.69 MiB/s |
+| AVX  | xendiza-full   | 103.26 MiB/s | 115.66 MiB/s |
+| AVX2 | xendiza-length | 131.16 MiB/s | 151.30 MiB/s |
+| AVX2 | xendiza-full   | 124.42 MiB/s | 133.36 MiB/s |
+
+AVX/AVX2 checksum and count columns are identical before and after:
+AVX decoded=12,963,510, errors=0, length checksum=83,871,130, full checksum=
+20,688,751,160; AVX2 decoded=11,895,700, errors=0, length checksum=83,877,340,
+full checksum=20,076,701,920. No workload in this comparison lost more than 5%
+median throughput.
+
+Structural and VEX-table footprints after packing both the identity and the
+result (MSVC x64 `sizeof`, bytes):
+
+| Type | Baseline | Packed result token |
+|---|---:|---:|
+| `Operand` | 2 | 2 |
+| `Operands` | 8 | 10 |
+| `InstructionId` | 12 | 8 |
+| `DecodeTableEntry` | 14 | 16 |
+| `DecodedInstruction` | 14 | 8 |
+| `xendiza_decoded_instruction_t` (C) | 14 | 8 |
+| 256-entry shared opcode table | 3,584 | 4,096 |
+| `SimdSlot` | 28 | 32 |
+| `SimdRow` | 128 | 144 |
+| `VexDescriptor` | 184 | 200 |
+| `VexVariantDescriptor` | 24 | 24 |
+| `VexResolvedForm` | 14 | 16 |
+| `VexOpForm` | 28 | 32 |
+
+The packed identity and result each occupy eight bytes. A decode table entry
+still uses 16 bytes because the one-byte dispatch tag precedes seven bytes
+of padding and the aligned identity. The five-slot scratch operand array
+uses ten bytes. These sizes measure static layouts only.
+
+#### Packed identity recheck (2026-12-17)
+
+Five sequential Release runs with both eight-byte types produced these
+median throughputs. Legacy used `--mb 8 --iters 40`. AVX and AVX2 used
+`--mode 64 --inner-iters 10 --samples 1`. All counts and checksums matched
+the values above with zero errors. The earlier vector results selected
+the best of ten samples per run, so the two sets use different sampling.
+
+| Workload | Median MiB/s |
+|---|---:|
+| Legacy | 98.99 |
+| AVX length | 170.00 |
+| AVX full | 164.65 |
+| AVX2 length | 186.56 |
+| AVX2 full | 168.35 |
 
 
 ## Re-running / updating results

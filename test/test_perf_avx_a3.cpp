@@ -74,14 +74,14 @@ auto MeasureAvxThroughput(const std::vector<uint8_t>& corpus, uint32_t warmup_it
         while (off < corpus.size()) {
             auto span = gsl::span<const uint8_t>(corpus.data() + off, corpus.size() - off);
             const auto di = xendiza::Disasm<64>(span);
-            if (di.length >= 0xE0 || di.length == 0) {
+            if (!di.valid()) {
                 ++off;
                 continue;
             }
             ++local_decoded;
-            local_checksum += di.length;
-            local_checksum += static_cast<uint64_t>(di.instrId.operand_count);
-            off += di.length;
+            local_checksum += di.length();
+            local_checksum += static_cast<uint64_t>(di.operand_count());
+            off += di.length();
         }
         const auto t1 = std::chrono::steady_clock::now();
 

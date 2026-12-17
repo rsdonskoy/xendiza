@@ -18,20 +18,295 @@ enum class ErrorCode : uint8_t {
 
 #define ERR(code) (static_cast<uint8_t>(ErrorCode::code))
 
+inline constexpr uint8_t kMaxOperands = 5;
+
 struct Operands {
-    std::array<Operand, 4> operand; // Up to 4 operands
+    std::array<Operand, kMaxOperands> operand{}; // Up to 5 operands
 };
 
+// ── Packed decode word ───────────────────────────────────────────────────
+// The whole decode result lives in one 64-bit word:
+//   bits  0.. 3  instruction length in bytes (1..15 on success, 0 on error)
+//   bits  4..15  OpcodeId (12 bits)
+//   bits 16..60  five 9-bit operand slots, slot i at 16 + 9 * i
+//   bits 61..63  operand count (0..5)
+// The instruction identity is value >> 4, so it occupies the low 60 bits:
+//   bits  0..11  OpcodeId (12 bits)
+//   bits 12..56  five 9-bit operand slots, slot i at 12 + 9 * i
+//   bits 57..59  operand count (0..5)
+//   bits 60..63  must be zero in an InstructionId.
+inline constexpr uint32_t kDecodedOpcodeBits = 12;
+inline constexpr uint32_t kDecodedOperandBits = 9;
+inline constexpr uint32_t kDecodedOperandCountBits = 3;
+inline constexpr uint32_t kDecodedLengthBits = 4;
+inline constexpr uint32_t kDecodedOpcodeShift = kDecodedLengthBits;
+inline constexpr uint32_t kDecodedOperandShift = kDecodedOpcodeShift + kDecodedOpcodeBits;
+inline constexpr uint32_t kDecodedOperandCountShift =
+    kDecodedOperandShift + kDecodedOperandBits * kMaxOperands;
+inline constexpr uint32_t kIdentityOperandShift = kDecodedOperandShift - kDecodedOpcodeShift;
+inline constexpr uint32_t kIdentityOperandCountShift =
+    kDecodedOperandCountShift - kDecodedOpcodeShift;
+inline constexpr uint64_t kDecodedLengthMask = (uint64_t{1} << kDecodedLengthBits) - 1;
+inline constexpr uint64_t kDecodedOpcodeMask = (uint64_t{1} << kDecodedOpcodeBits) - 1;
+inline constexpr uint64_t kDecodedOperandMask = (uint64_t{1} << kDecodedOperandBits) - 1;
+inline constexpr uint64_t kDecodedOperandCountMask = (uint64_t{1} << kDecodedOperandCountBits) - 1;
+inline constexpr uint32_t kDecodedIdentityBits = 60;
+inline constexpr uint64_t kDecodedIdentityMask =
+    (uint64_t{1} << kDecodedIdentityBits) - 1;
+// Operand values are stored in 9 bits; 511 is reserved as the internal marker
+// for Operand::invalid (0xFFFF), which never fits a slot.
+inline constexpr uint32_t kDecodedOperandInvalid = static_cast<uint32_t>(kDecodedOperandMask);
+
+static_assert(kDecodedOperandCountShift + kDecodedOperandCountBits <= 64,
+    "decoded word layout must fit 64 bits");
+
+// One 64-bit word holds the whole instruction identity (low 60 bits).  Decode
+// dispatch may replace a slot or update the count through accessors without
+// unpacking an object-shaped identity into the decoder tables.
 struct InstructionId {
-    OpcodeId opcode; // Abstracted opcode identifier
-    uint8_t operand_count; // Number of operands (0-4)
-    Operands operands; // Up to 4 operands
+    uint64_t value = 0;
+
+    constexpr InstructionId() noexcept = default;
+    constexpr explicit InstructionId(const uint64_t raw) noexcept : value(raw) {}
+
+    constexpr auto operator==(const InstructionId&) const noexcept -> bool = default;
+
+    constexpr auto opcode() const noexcept -> OpcodeId
+    {
+        return static_cast<OpcodeId>(value & kDecodedOpcodeMask);
+    }
+
+    constexpr auto operand_count() const noexcept -> uint8_t
+    {
+        return static_cast<uint8_t>(
+            (value >> kIdentityOperandCountShift) & kDecodedOperandCountMask);
+    }
+
+    constexpr auto operand(const size_t index) const noexcept -> Operand
+    {
+        if (index >= kMaxOperands) return Operand::invalid;
+        const auto raw = static_cast<uint32_t>(
+            (value >> (kIdentityOperandShift + kDecodedOperandBits * index))
+            & kDecodedOperandMask);
+        return raw < kDecodedOperandInvalid ? static_cast<Operand>(raw) : Operand::invalid;
+    }
+
+    // True for a packable identity: unused high bits are zero, the
+    // opcode is not INVALID_OPCODE, and every active slot is a value operand
+    // (not noopr and not invalid).
+    constexpr auto valid() const noexcept -> bool
+    {
+        if ((value >> kDecodedIdentityBits) != 0) return false;
+        if (opcode() == OpcodeId::INVALID_OPCODE) return false;
+        const auto count = operand_count();
+        if (count > kMaxOperands) return false;
+        for (uint8_t i = 0; i < count; ++i) {
+            const auto raw = static_cast<uint32_t>(operand(i));
+            if (raw == static_cast<uint32_t>(Operand::noopr)
+                || raw >= kDecodedOperandInvalid) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    // Scratch descriptors can retain data beyond the active slots. Clear that
+    // tail in one operation, without extracting and repacking each operand.
+    constexpr auto canonical() const noexcept -> InstructionId
+    {
+        if (!valid()) return {};
+        const auto end = kIdentityOperandShift + kDecodedOperandBits * operand_count();
+        const auto active = (uint64_t{1} << end) - 1;
+        return InstructionId{value & (active | (kDecodedOperandCountMask << kIdentityOperandCountShift))};
+    }
+
+    constexpr auto operands() const noexcept -> Operands
+    {
+        Operands result{};
+        for (uint8_t i = 0; i < kMaxOperands; ++i) {
+            result.operand[i] = operand(i);
+        }
+        return result;
+    }
+
+    constexpr auto set_opcode(const OpcodeId op) noexcept -> InstructionId&
+    {
+        // An overflowing opcode must never alias another valid mnemonic.
+        const auto raw = static_cast<uint64_t>(op);
+        value = (value & ~kDecodedOpcodeMask) | (raw <= kDecodedOpcodeMask ? raw : 0);
+        return *this;
+    }
+
+    constexpr auto set_operand_count(const size_t count) noexcept -> InstructionId&
+    {
+        // Reserve count 7 for overflow so even 8 or 256 fails validation.
+        value = (value & ~(kDecodedOperandCountMask << kIdentityOperandCountShift))
+              | (static_cast<uint64_t>(count <= kMaxOperands ? count : kDecodedOperandCountMask)
+                 << kIdentityOperandCountShift);
+        return *this;
+    }
+
+    constexpr auto set_operand(const size_t index, const Operand op) noexcept -> InstructionId&
+    {
+        if (index >= kMaxOperands) return *this;
+        uint32_t raw = static_cast<uint32_t>(op);
+        if (raw >= kDecodedOperandInvalid) raw = kDecodedOperandInvalid;
+        const auto shift = kIdentityOperandShift + kDecodedOperandBits * index;
+        value = (value & ~(kDecodedOperandMask << shift))
+              | (static_cast<uint64_t>(raw) << shift);
+        return *this;
+    }
+
+    constexpr auto set_operands(const Operands& operands) noexcept -> InstructionId&
+    {
+        for (uint8_t i = 0; i < kMaxOperands; ++i) {
+            set_operand(i, operands.operand[i]);
+        }
+        return *this;
+    }
+
+    constexpr auto with_opcode(const OpcodeId op) const noexcept -> InstructionId
+    {
+        auto copy = *this;
+        return copy.set_opcode(op);
+    }
+
+    constexpr auto with_operand_count(const size_t count) const noexcept -> InstructionId
+    {
+        auto copy = *this;
+        return copy.set_operand_count(count);
+    }
+
+    constexpr auto with_operand(const size_t index, const Operand op) const noexcept -> InstructionId
+    {
+        auto copy = *this;
+        return copy.set_operand(index, op);
+    }
+
+    constexpr auto with_operands(const Operands& operands) const noexcept -> InstructionId
+    {
+        auto copy = *this;
+        return copy.set_operands(operands);
+    }
 };
 
+static_assert(sizeof(InstructionId) == sizeof(uint64_t),
+    "InstructionId must stay a single 64-bit word");
+
+// One 64-bit word per decoded instruction.  A successful word packs the
+// instruction identity and the length; an error word stores the ErrorCode in
+// bits 4..11 and leaves the length nibble at zero.
 struct DecodedInstruction {
-    uint8_t length; // Length of the instruction in bytes
-    InstructionId instrId; // Abstracted instruction identifier
+    uint64_t value = 0;
+
+    constexpr DecodedInstruction() noexcept = default;
+
+    // Builds the packed word from a table-side identity plus the resolved
+    // length.  A length in the legacy error range 0xE0..0xEF is stored as an
+    // error word, so the old error constants keep their meaning.
+    constexpr DecodedInstruction(const size_t new_length, const InstructionId& instruction_id) noexcept
+        : value(Pack(new_length, instruction_id))
+    {
+    }
+
+    // Over-long encodings keep the legacy undefined-instruction category;
+    // every other unrepresentable identity fails closed as UNKNOWN_ERROR.
+    static constexpr auto Pack(const size_t new_length, const InstructionId& instruction_id) noexcept
+        -> uint64_t
+    {
+        if (new_length >= ERR(UNKNOWN_ERROR) && new_length <= 0xEF) {
+            return ErrorWord(static_cast<ErrorCode>(new_length));
+        }
+        if (new_length == 0) {
+            // Zero length is reserved for errors; a success may not claim it.
+            return ErrorWord(ErrorCode::UNKNOWN_ERROR);
+        }
+        if (new_length > MAX_INSTRUCTION_LENGTH) {
+            return ErrorWord(ErrorCode::UNDEFINED_INSTRUCTION);
+        }
+        const auto identity = instruction_id.canonical();
+        if (!identity.value) {
+            return ErrorWord(ErrorCode::UNKNOWN_ERROR);
+        }
+        return (identity.value << kDecodedOpcodeShift) | new_length;
+    }
+
+    static constexpr auto ErrorWord(const ErrorCode code) noexcept -> uint64_t
+    {
+        return static_cast<uint64_t>(static_cast<uint8_t>(code)) << kDecodedOpcodeShift;
+    }
+
+    static constexpr auto FromError(const ErrorCode code) noexcept -> DecodedInstruction
+    {
+        DecodedInstruction result;
+        result.value = ErrorWord(code);
+        return result;
+    }
+
+    constexpr auto length() const noexcept -> uint8_t
+    {
+        return static_cast<uint8_t>(value & kDecodedLengthMask);
+    }
+
+    constexpr auto valid() const noexcept -> bool { return length() != 0; }
+
+    constexpr auto error() const noexcept -> ErrorCode
+    {
+        if (valid()) return ErrorCode::OK;
+        const auto code = static_cast<ErrorCode>(
+            static_cast<uint8_t>((value >> kDecodedOpcodeShift) & 0xFF));
+        return code == ErrorCode::OK ? ErrorCode::UNKNOWN_ERROR : code;
+    }
+
+    // Instruction identity: the word without the length nibble.
+    constexpr auto instruction_id() const noexcept -> uint64_t
+    {
+        return valid() ? ((value >> kDecodedOpcodeShift) & kDecodedIdentityMask) : 0;
+    }
+
+    constexpr auto opcode() const noexcept -> OpcodeId
+    {
+        if (!valid()) return OpcodeId::INVALID_OPCODE;
+        return static_cast<OpcodeId>((value >> kDecodedOpcodeShift) & kDecodedOpcodeMask);
+    }
+
+    constexpr auto operand_count() const noexcept -> uint8_t
+    {
+        if (!valid()) return 0;
+        return static_cast<uint8_t>((value >> kDecodedOperandCountShift) & kDecodedOperandCountMask);
+    }
+
+    constexpr auto operand(const size_t index) const noexcept -> Operand
+    {
+        // Every slot of a failed word reads back as Operand::invalid, as do
+        // indices beyond kMaxOperands.
+        if (!valid() || index >= kMaxOperands) return Operand::invalid;
+        const auto raw = static_cast<uint32_t>(
+            (value >> (kDecodedOperandShift + kDecodedOperandBits * index)) & kDecodedOperandMask);
+        return raw < kDecodedOperandInvalid ? static_cast<Operand>(raw) : Operand::invalid;
+    }
+
+    constexpr auto to_instruction_id() const noexcept -> InstructionId
+    {
+        return InstructionId{instruction_id()}.canonical();
+    }
+
+    constexpr auto with_length(const size_t new_length) const noexcept -> DecodedInstruction
+    {
+        if (!valid()) return *this;
+        return DecodedInstruction(new_length, InstructionId{instruction_id()});
+    }
+
+    constexpr auto with_instruction_id(const InstructionId& instruction_id) const noexcept
+        -> DecodedInstruction
+    {
+        if (!valid()) return *this;
+        return DecodedInstruction(length(), instruction_id);
+    }
 };
+
+static_assert(sizeof(DecodedInstruction) == sizeof(uint64_t),
+    "DecodedInstruction must stay a single 64-bit word");
 
 struct DecodeTableEntry {
     union {
@@ -41,34 +316,25 @@ struct DecodeTableEntry {
     InstructionId instr_id; // Abstracted instruction identifier
 };
 
-#define INVOPR { Operand::invalid, Operand::invalid, Operand::invalid, Operand::invalid }
+#define INVOPR \
+    { Operand::invalid, Operand::invalid, Operand::invalid, Operand::invalid, Operand::invalid }
 
 #define OPRS2(opr1, opr2) \
-    { Operand::opr1, Operand::opr2, Operand::noopr, Operand::noopr }
+    { Operand::opr1, Operand::opr2, Operand::noopr, Operand::noopr, Operand::noopr }
 
 #define DTE(tag_val, iid_expr) \
     { {tag_val}, iid_expr }
 
 namespace detail {
 
-inline constexpr InstructionId kInvalidInstructionId = {
-    OpcodeId::INVALID_OPCODE,
-    0,
-    { { Operand::noopr, Operand::noopr, Operand::noopr, Operand::noopr } }
-};
+inline constexpr InstructionId kInvalidInstructionId{};
 
-inline constexpr DecodedInstruction ERR_UNDEFINED_INSTRUCTION = {
-    ERR(UNDEFINED_INSTRUCTION),
-    kInvalidInstructionId
-};
-inline constexpr DecodedInstruction ERR_INSUFFICIENT_BUFFER = {
-    ERR(INSUFFICIENT_BUFFER),
-    kInvalidInstructionId
-};
-inline constexpr DecodedInstruction ERR_UNIMPLEMENTED_DISASM = {
-    ERR(UNIMPLEMENTED_DISASM),
-    kInvalidInstructionId
-};
+inline constexpr DecodedInstruction ERR_UNDEFINED_INSTRUCTION =
+    DecodedInstruction::FromError(ErrorCode::UNDEFINED_INSTRUCTION);
+inline constexpr DecodedInstruction ERR_INSUFFICIENT_BUFFER =
+    DecodedInstruction::FromError(ErrorCode::INSUFFICIENT_BUFFER);
+inline constexpr DecodedInstruction ERR_UNIMPLEMENTED_DISASM =
+    DecodedInstruction::FromError(ErrorCode::UNIMPLEMENTED_DISASM);
 
 // ...existing code...
 
@@ -117,8 +383,8 @@ constexpr auto WithSibDispatch(std::array<InstructionId, 256> t) noexcept
 {
     for (int i = 0; i < 256; ++i) {
         if (!ModrmHasSib(i)) continue;
-        t[i].operands.operand[0] = MemToSibMarker(t[i].operands.operand[0]);
-        t[i].operands.operand[1] = MemToSibMarker(t[i].operands.operand[1]);
+        t[i].set_operand(0, MemToSibMarker(t[i].operand(0)));
+        t[i].set_operand(1, MemToSibMarker(t[i].operand(1)));
     }
     return t;
 }
@@ -162,15 +428,17 @@ constexpr auto ResolveSibMarker(const Operand op, const uint8_t sib) noexcept ->
 // Call from a decode dispatch site after the SIB byte is known.
 constexpr auto ResolveSibMarkers(InstructionId id, const uint8_t sib) noexcept -> InstructionId
 {
-    id.operands.operand[0] = ResolveSibMarker(id.operands.operand[0], sib);
-    id.operands.operand[1] = ResolveSibMarker(id.operands.operand[1], sib);
+    id.set_operand(0, ResolveSibMarker(id.operand(0), sib));
+    id.set_operand(1, ResolveSibMarker(id.operand(1), sib));
     return id;
 }
 
 constexpr auto HasSibMarker(const InstructionId& id) noexcept -> bool
 {
-    for (const auto op : id.operands.operand)
+    for (uint8_t i = 0; i < kMaxOperands; ++i) {
+        const auto op = id.operand(i);
         if (op == Operand::Sib_Mb || op == Operand::Sib_Mv || op == Operand::Sib_Mw) return true;
+    }
     return false;
 }
 
@@ -492,25 +760,58 @@ constexpr auto MakeCompositeMemOperand(const Operand seg, const Operand mem) noe
     }
 }
 
-#define IID_0(opcode_id) \
-    { OpcodeId::opcode_id, 0, {Operand::noopr, Operand::noopr, Operand::noopr, Operand::noopr} }
+// ── Instruction identity factory ─────────────────────────────────────────
+// Table entries name their opcode and operands; the factory builds the
+// identity and rejects, at compile time, identities the packed word cannot
+// represent (more than five operands, opcode wider than twelve bits) or
+// operands that would not fit a nine-bit slot.
+template <OpcodeId Opcode, Operand... Ops>
+constexpr auto MakeInstructionId() noexcept -> InstructionId
+{
+    static_assert(sizeof...(Ops) <= kMaxOperands,
+        "an instruction identity holds at most five operands");
+    static_assert(static_cast<uint32_t>(Opcode) > 0
+                      && static_cast<uint32_t>(Opcode) <= kDecodedOpcodeMask,
+        "opcode id must be a valid twelve-bit value of the packed decode word");
+    constexpr std::array<Operand, sizeof...(Ops)> slots{ Ops... };
+    static_assert(((static_cast<uint32_t>(Ops) > 0
+                        && static_cast<uint32_t>(Ops) < kDecodedOperandInvalid) && ...),
+        "operand must be a value operand that fits a nine-bit slot");
 
+    InstructionId id{};
+    uint64_t value = static_cast<uint64_t>(Opcode)
+                   | (static_cast<uint64_t>(sizeof...(Ops)) << kIdentityOperandCountShift);
+    for (uint8_t i = 0; i < static_cast<uint8_t>(sizeof...(Ops)); ++i) {
+        value |= static_cast<uint64_t>(slots[i])
+                 << (kIdentityOperandShift + kDecodedOperandBits * i);
+    }
+    id.value = value;
+    return id;
+}
+
+// Every table entry routes through the factory, so an identity that cannot be
+// packed fails to compile instead of being truncated at run time.
+#define IID_0(opcode_id) ::xendiza::detail::MakeInstructionId<OpcodeId::opcode_id>()
 #define IID_1(opcode_id, opr1) \
-    { OpcodeId::opcode_id, 1, {Operand::opr1, Operand::noopr, Operand::noopr, Operand::noopr} }
-
+    ::xendiza::detail::MakeInstructionId<OpcodeId::opcode_id, Operand::opr1>()
 #define IID_2(opcode_id, opr1, opr2) \
-    { OpcodeId::opcode_id, 2, {Operand::opr1, Operand::opr2, Operand::noopr, Operand::noopr} }
-
+    ::xendiza::detail::MakeInstructionId<OpcodeId::opcode_id, Operand::opr1, Operand::opr2>()
 #define IID_3(opcode_id, opr1, opr2, opr3) \
-    { OpcodeId::opcode_id, 3, {Operand::opr1, Operand::opr2, Operand::opr3, Operand::noopr} }
-
+    ::xendiza::detail::MakeInstructionId<OpcodeId::opcode_id, Operand::opr1, Operand::opr2, \
+                                         Operand::opr3>()
 #define IID_4(opcode_id, opr1, opr2, opr3, opr4) \
-    { OpcodeId::opcode_id, 4, {Operand::opr1, Operand::opr2, Operand::opr3, Operand::opr4} }
+    ::xendiza::detail::MakeInstructionId<OpcodeId::opcode_id, Operand::opr1, Operand::opr2, \
+                                         Operand::opr3, Operand::opr4>()
+#define IID_5(opcode_id, opr1, opr2, opr3, opr4, opr5) \
+    ::xendiza::detail::MakeInstructionId<OpcodeId::opcode_id, Operand::opr1, Operand::opr2, \
+                                         Operand::opr3, Operand::opr4, Operand::opr5>()
 
-#define IID_DISPATCH(_1, _2, _3, _4, _5, NAME, ...) NAME
+#define IID_DISPATCH(_1, _2, _3, _4, _5, _6, NAME, ...) NAME
 #define IID_EXPAND(x) x
-#define IID(...) IID_EXPAND(IID_DISPATCH(__VA_ARGS__, IID_4, IID_3, IID_2, IID_1, IID_0))(__VA_ARGS__)
-#define IID_INVALID { OpcodeId::INVALID_OPCODE, 0, {Operand::noopr, Operand::noopr, Operand::noopr, Operand::noopr} }
+#define IID(...) \
+    IID_EXPAND(IID_DISPATCH(__VA_ARGS__, IID_5, IID_4, IID_3, IID_2, IID_1, IID_0))(__VA_ARGS__)
+#define IID_INVALID \
+    ::xendiza::InstructionId{}
 
 static constexpr std::array<InstructionId, 256> kInstrIdTable_opcode_extension_0x80 = WithSibDispatch(std::array<InstructionId, 256>{ {
     /*       0                    1                    2                    3                    4                    5                    6                    7                    8                   9                   A                   B                   C                   D                   E                   F              */
@@ -604,8 +905,8 @@ static constexpr auto GetInstructionDescriptor_opcode_extension_0x8F(const uint8
         const auto mod = byte & 0b11'000'000;
         return { len,
                  (mod == 0b11'000'000)
-                     ? InstructionId{ OpcodeId::POP, 1, { { Operand::r64, Operand::noopr, Operand::noopr, Operand::noopr } } }
-                     : InstructionId{ OpcodeId::POP, 1, { { Operand::m64, Operand::noopr, Operand::noopr, Operand::noopr } } } };
+                     ? IID(POP, r64)
+                     : IID(POP, m64) };
     }
 
     return { ERR(UNDEFINED_INSTRUCTION), {} };
@@ -844,7 +1145,7 @@ static constexpr std::array<InstructionId, 256> kInstrIdTable_opcode_extension_0
 static constexpr auto GetInstructionDescriptor_opcode_extension_0xFE(const uint8_t byte) noexcept -> DecodedInstruction
 {
     const auto& iid = kInstrIdTable_opcode_extension_0xFE[byte];
-    if (iid.opcode == OpcodeId::INVALID_OPCODE) {
+    if (iid.opcode() == OpcodeId::INVALID_OPCODE) {
         return { ERR(UNDEFINED_INSTRUCTION), IID_INVALID };
     }
     const uint8_t len = kLengthTable_ModRM[byte];
@@ -874,7 +1175,7 @@ static constexpr std::array<InstructionId, 256> kInstrIdTable_opcode_extension_0
 static constexpr auto GetInstructionDescriptor_opcode_extension_0xFF(const uint8_t byte) noexcept -> DecodedInstruction
 {
     auto iid = kInstrIdTable_opcode_extension_0xFF[byte];
-    if (iid.opcode == OpcodeId::INVALID_OPCODE) {
+    if (iid.opcode() == OpcodeId::INVALID_OPCODE) {
         return { ERR(UNDEFINED_INSTRUCTION), {} };
     }
 
@@ -882,7 +1183,7 @@ static constexpr auto GetInstructionDescriptor_opcode_extension_0xFF(const uint8
     if (const auto reg = static_cast<uint8_t>((byte >> 3) & 0b111u);
         reg == 0b010u || reg == 0b100u || reg == 0b110u) {
         const bool is_reg = (byte & 0b11'000'000u) == 0b11'000'000u;
-        iid.operands.operand[0] = is_reg ? Operand::r64 : Operand::m64;
+        iid.set_operand(0, is_reg ? Operand::r64 : Operand::m64);
     }
 
     const uint8_t len = kLengthTable_ModRM[byte];
@@ -970,7 +1271,7 @@ static constexpr auto GetInstructionDescriptor_0F_01(
     const uint8_t modrm, const uint8_t modrm_len) noexcept -> DecodedInstruction
 {
     const auto& iid = kInstrIdTable_0F_01[modrm];
-    if (iid.opcode == OpcodeId::INVALID_OPCODE) {
+    if (iid.opcode() == OpcodeId::INVALID_OPCODE) {
         return { ERR(UNDEFINED_INSTRUCTION), IID_INVALID };
     }
     return { static_cast<uint8_t>(modrm_len + 1), iid }; // +1 for 0F escape
@@ -1017,7 +1318,7 @@ static constexpr auto GetInstructionDescriptor_0F_00(
     const uint8_t modrm, const uint8_t modrm_len) noexcept -> DecodedInstruction
 {
     const auto& iid = kInstrIdTable_0F_00[modrm];
-    if (iid.opcode == OpcodeId::INVALID_OPCODE) {
+    if (iid.opcode() == OpcodeId::INVALID_OPCODE) {
         return { ERR(UNDEFINED_INSTRUCTION), IID_INVALID };
     }
     return { static_cast<uint8_t>(modrm_len + 1), iid }; // +1 for 0F escape
@@ -1064,7 +1365,7 @@ static constexpr auto GetInstructionDescriptor_0F_C7(
     const uint8_t modrm, const uint8_t modrm_len) noexcept -> DecodedInstruction
 {
     const auto& iid = kInstrIdTable_0F_C7[modrm];
-    if (iid.opcode == OpcodeId::INVALID_OPCODE) {
+    if (iid.opcode() == OpcodeId::INVALID_OPCODE) {
         return { ERR(UNDEFINED_INSTRUCTION), IID_INVALID };
     }
     return { static_cast<uint8_t>(modrm_len + 1), iid }; // +1 for 0F escape
@@ -1156,7 +1457,7 @@ static constexpr auto GetInstructionDescriptor_0F_AE(
 
     // No prefix: dense table covers all 256 ModRM values
     const auto& iid = kInstrIdTable_0F_AE_nopfx[modrm];
-    if (iid.opcode == OpcodeId::INVALID_OPCODE) {
+    if (iid.opcode() == OpcodeId::INVALID_OPCODE) {
         return { ERR(UNDEFINED_INSTRUCTION), IID_INVALID };
     }
     return { len, iid };
@@ -1187,7 +1488,7 @@ static constexpr std::array<InstructionId, 256> kInstrIdTable_opcode_extension_0
 static constexpr auto GetInstructionDescriptor_opcode_extension_0x0F_BA(const uint8_t byte) noexcept -> DecodedInstruction
 {
     const auto& iid = kInstrIdTable_opcode_extension_0x0F_BA[byte];
-    if (iid.opcode == OpcodeId::INVALID_OPCODE) {
+    if (iid.opcode() == OpcodeId::INVALID_OPCODE) {
         return { ERR(UNDEFINED_INSTRUCTION), IID_INVALID };
     }
     const uint8_t len = kLengthTable_ModRM[byte] + 2; // +1 for 0F escape, +1 for imm8
@@ -1285,7 +1586,7 @@ static constexpr auto GetInstructionDescriptor_x87(
             return { ERR(UNDEFINED_INSTRUCTION), IID_INVALID };
         }
         const auto& iid = kInstrIdTable_x87_mem_8x8[opcode - 0xD8][reg];
-        if (iid.opcode == OpcodeId::INVALID_OPCODE) {
+        if (iid.opcode() == OpcodeId::INVALID_OPCODE) {
             return { ERR(UNDEFINED_INSTRUCTION), IID_INVALID };
         }
         return { modrm_len, iid };
@@ -1307,11 +1608,11 @@ static constexpr auto GetInstructionDescriptor_x87(
         break;
     case 0xD9:
         if (const auto& by_reg = kInstrIdTable_x87_reg_D9_by_reg[reg];
-            by_reg.opcode != OpcodeId::INVALID_OPCODE) {
+            by_reg.opcode() != OpcodeId::INVALID_OPCODE) {
             return { modrm_len, by_reg };
         }
         if (const auto& by_modrm = kInstrIdTable_x87_reg_D9_by_modrm[modrm];
-            by_modrm.opcode != OpcodeId::INVALID_OPCODE) {
+            by_modrm.opcode() != OpcodeId::INVALID_OPCODE) {
             return { modrm_len, by_modrm };
         }
         break;
@@ -1442,7 +1743,7 @@ static constexpr std::array<DecodeTableEntry, 256> kDecodeTable_2byte_opcode_sha
     /* 70 */ DTE(0x66, IID(PSHUFD)),        DTE(0x66, IID(PSRLW)),         DTE(0x66, IID(PSRLD)),         DTE(0x66, IID(PSRLQ)),         DTE(0x66, IID(PCMPEQB)),       DTE(0x66, IID(PCMPEQW)),       DTE(0x66, IID(PCMPEQD)),       DTE(0x02, IID(EMMS)),          DTE(0xE1, IID_INVALID),        DTE(0xE1, IID_INVALID),        DTE(0xE1, IID_INVALID),        DTE(0xE1, IID_INVALID),        DTE(0x66, IID(HADDPD)),        DTE(0x66, IID(HSUBPD)),        DTE(0x66, IID(MOVD)),          DTE(0x66, IID(MOVDQA)),
     /* 80 */ DTE(0x06, IID(JO, rel32)),     DTE(0x06, IID(JNO, rel32)),    DTE(0x06, IID(JB, rel32)),     DTE(0x06, IID(JAE, rel32)),    DTE(0x06, IID(JZ, rel32)),     DTE(0x06, IID(JNZ, rel32)),    DTE(0x06, IID(JBE, rel32)),    DTE(0x06, IID(JA,  rel32)),    DTE(0x06, IID(JS,  rel32)),    DTE(0x06, IID(JNS, rel32)),    DTE(0x06, IID(JP,  rel32)),    DTE(0x06, IID(JNP, rel32)),    DTE(0x06, IID(JL,  rel32)),    DTE(0x06, IID(JGE, rel32)),    DTE(0x06, IID(JLE, rel32)),    DTE(0x06, IID(JG,  rel32)),
     /* 90 */ DTE(0x58, IID(SETO, r8)),      DTE(0x58, IID(SETNO, r8)),     DTE(0x58, IID(SETB, r8)),      DTE(0x58, IID(SETAE, r8)),     DTE(0x58, IID(SETZ, r8)),      DTE(0x58, IID(SETNZ, r8)),     DTE(0x58, IID(SETBE, r8)),     DTE(0x58, IID(SETA, r8)),      DTE(0x58, IID(SETS, r8)),      DTE(0x58, IID(SETNS, r8)),     DTE(0x58, IID(SETP, r8)),      DTE(0x58, IID(SETNP, r8)),     DTE(0x58, IID(SETL, r8)),      DTE(0x58, IID(SETGE, r8)),     DTE(0x58, IID(SETLE, r8)),     DTE(0x58, IID(SETG, r8)),
-    /* A0 */ DTE(0x02, IID(PUSH, fs)),      DTE(0x02, IID(POP, fs)),       DTE(0x02, IID(CPUID, noopr)),  DTE(0x00, IID(BT, Ev_Gv)),     DTE(0x5B, IID(SHLD, Ev_Gv, imm8)), DTE(0x5C, IID(SHLD, Ev_Gv, cl)), DTE(0xE1, IID_INVALID),        DTE(0xE1, IID_INVALID),        DTE(0x02, IID(PUSH, gs)),      DTE(0x02, IID(POP, gs)),       DTE(0x02, IID(RSM)),           DTE(0x00, IID(BTS, Ev_Gv)),    DTE(0x5B, IID(SHRD, Ev_Gv, imm8)), DTE(0x5C, IID(SHRD, Ev_Gv, cl)), DTE(0x5D, IID_INVALID),        DTE(0x00, IID(IMUL, Gv_Ev)),
+    /* A0 */ DTE(0x02, IID(PUSH, fs)),      DTE(0x02, IID(POP, fs)),       DTE(0x02, IID(CPUID)),         DTE(0x00, IID(BT, Ev_Gv)),     DTE(0x5B, IID(SHLD, Ev_Gv, imm8)), DTE(0x5C, IID(SHLD, Ev_Gv, cl)), DTE(0xE1, IID_INVALID),        DTE(0xE1, IID_INVALID),        DTE(0x02, IID(PUSH, gs)),      DTE(0x02, IID(POP, gs)),       DTE(0x02, IID(RSM)),           DTE(0x00, IID(BTS, Ev_Gv)),    DTE(0x5B, IID(SHRD, Ev_Gv, imm8)), DTE(0x5C, IID(SHRD, Ev_Gv, cl)), DTE(0x5D, IID_INVALID),        DTE(0x00, IID(IMUL, Gv_Ev)),
     /* B0 */ DTE(0x00, IID(CMPXCHG, Eb_Gb)), DTE(0x00, IID(CMPXCHG, Ev_Gv)), DTE(0x00, IID(LSS, Gv_M)),     DTE(0x00, IID(BTR, Ev_Gv)),    DTE(0x00, IID(LFS, Gv_M)),     DTE(0x00, IID(LGS, Gv_M)),     DTE(0x56, IID(MOVZX, r32, r8)), DTE(0x57, IID(MOVZX, r32, r16)), DTE(0x00, IID(POPCNT, Gv_Ev)), DTE(0xE1, IID_INVALID),        DTE(0x63, IID_INVALID),        DTE(0x00, IID(BTC, Ev_Gv)),    DTE(0x00, IID(BSF, Gv_Ev)),    DTE(0x00, IID(BSR, Gv_Ev)),    DTE(0x56, IID(MOVSX, r32, r8)), DTE(0x57, IID(MOVSX, r32, r16)),
     /* C0 */ DTE(0x00, IID(XADD, Eb_Gb)),    DTE(0x00, IID(XADD, Ev_Gv)),    DTE(0x66, IID(CMPPS)),         DTE(0x64, IID(MOVNTI, m32, r32)), DTE(0x66, IID(PINSRW)),        DTE(0x66, IID(PEXTRW)),        DTE(0x66, IID(SHUFPS)),        DTE(0x61, IID_INVALID),        DTE(0x59, IID(BSWAP, r32)),    DTE(0x59, IID(BSWAP, r32)),    DTE(0x59, IID(BSWAP, r32)),    DTE(0x59, IID(BSWAP, r32)),    DTE(0x59, IID(BSWAP, r32)),    DTE(0x59, IID(BSWAP, r32)),    DTE(0x59, IID(BSWAP, r32)),    DTE(0x59, IID(BSWAP, r32)),
     /* D0 */ DTE(0x66, IID(ADDSUBPS)),      DTE(0x66, IID(PSRLW)),         DTE(0x66, IID(PSRLD)),         DTE(0x66, IID(PSRLQ)),         DTE(0x66, IID(PADDQ)),         DTE(0x66, IID(PMULLW)),        DTE(0x66, IID(MOVQ)),          DTE(0x66, IID(PMOVMSKB)),      DTE(0x66, IID(PSUBUSB)),       DTE(0x66, IID(PSUBUSW)),       DTE(0x66, IID(PMINUB)),        DTE(0x66, IID(PAND)),          DTE(0x66, IID(PADDUSB)),       DTE(0x66, IID(PADDUSW)),       DTE(0x66, IID(PMAXUB)),        DTE(0x66, IID(PANDN)),

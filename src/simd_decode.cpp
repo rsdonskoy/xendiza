@@ -63,19 +63,21 @@ auto DecodeSimdRow(const SimdRow& row, const uint8_t slot_index, const bool rex_
     }
 
     InstructionId id{};
-    id.opcode   = opcode;
-    id.operands = pair;
+    id.set_opcode(opcode);
+    id.set_operands(pair);
     // Pair operand count: single-operand shift forms carry {xmm}, all other
     // SSE rows carry two operands. The trailing immediate appends after them.
-    id.operand_count = (pair.operand[1] == Operand::noopr) ? 1 : 2;
+    auto operand_count = static_cast<uint8_t>(
+        (pair.operand[1] == Operand::noopr) ? 1 : 2);
 
     // Trailing immediate occupies the first noopr slot (ordered operands).
     uint8_t imm_size = 0;
     if (row.imm_kind == SimdImmKind::imm8) {
-        id.operands.operand[id.operand_count] = Operand::imm8;
-        ++id.operand_count;
+        id.set_operand(operand_count, Operand::imm8);
+        ++operand_count;
         imm_size = 1;
     }
+    id.set_operand_count(operand_count);
 
     return { static_cast<uint8_t>(modrm_len + 1 + imm_size), id };
 }
@@ -151,18 +153,19 @@ auto DecodeSimd2Byte(const PrefixInfoT& prefix_info, const gsl::span<const uint8
     }
 
     const auto& row = kSimdOpcodeTable[opcode2];
-    const auto [length, instrId] =
-        DecodeSimdRow(row, slot_index, rex_w, modrm, modrm_len);
-    if (length >= 0xE0) {
-        return { length, instrId };
+    const auto row_result = DecodeSimdRow(row, slot_index, rex_w, modrm, modrm_len);
+    if (!row_result.valid()) {
+        return row_result;
     }
+    const auto length = row_result.length();
     // The full encoding (prefixes, opcode bytes, ModR/M, SIB/displacement and
     // any trailing immediate) must be in-buffer before success, mirroring the
     // x86 modrm-with-immediate contract and rejecting truncated displacements.
     if (buffer.size() < static_cast<size_t>(prefix_info.length) + length) {
         return ERR_INSUFFICIENT_BUFFER;
     }
-    return { static_cast<uint8_t>(prefix_info.length + length), instrId };
+    return { static_cast<uint8_t>(prefix_info.length + length),
+             row_result.to_instruction_id() };
 }
 
 // Shared 3-byte (0F 38 / 0F 3A) dispatch: opcode3 table select, then the
@@ -235,12 +238,13 @@ auto Dispatch3ByteOpcode(const PrefixInfoT& prefix_info, const gsl::span<const u
         }
     }
 
-    const auto [length, instrId] = DecodeSimdRow(
+    const auto row_result = DecodeSimdRow(
         row, slot_index, rex_w, modrm, modrm_len,
         row.prefix_policy == SimdPrefixPolicy::SizeOverride && has_66);
-    if (length >= 0xE0) {
-        return { length, instrId };
+    if (!row_result.valid()) {
+        return row_result;
     }
+    const auto length = row_result.length();
     // +1 for the third opcode byte on top of the engine's opcode2-relative
     // length; the full encoding (prefixes, all three opcode bytes, ModR/M,
     // SIB/displacement and any trailing immediate) must be in-buffer before
@@ -249,7 +253,8 @@ auto Dispatch3ByteOpcode(const PrefixInfoT& prefix_info, const gsl::span<const u
     if (buffer.size() < static_cast<size_t>(prefix_info.length) + total) {
         return ERR_INSUFFICIENT_BUFFER;
     }
-    return { static_cast<uint8_t>(prefix_info.length + total), instrId };
+    return { static_cast<uint8_t>(prefix_info.length + total),
+             row_result.to_instruction_id() };
 }
 
 template auto DecodeSimd2Byte<PrefixInfo>(const PrefixInfo&, gsl::span<const uint8_t>, uint8_t,

@@ -1,0 +1,117 @@
+{
+  "by_mode": {
+    "legacy-32": {
+      "candidate_count": 9006,
+      "outcomes": {
+        "matched": 1906,
+        "mismatch": 323,
+        "missing": 6403,
+        "unrepresentable": 374
+      }
+    },
+    "long-64": {
+      "candidate_count": 9971,
+      "outcomes": {
+        "matched": 2116,
+        "mismatch": 435,
+        "missing": 7032,
+        "unrepresentable": 388
+      }
+    }
+  },
+  "candidate_count": 18977,
+  "excluded_branches": 815,
+  "excluded_by_reason": {
+    "address-size-index-2-requires-long-64": 80,
+    "decoder-mode-AMD-enabled": 18,
+    "decoder-mode-CET-disabled": 7,
+    "decoder-mode-CLDEMOTE-disabled": 2,
+    "decoder-mode-IPREFETCH-disabled": 4,
+    "decoder-mode-KNC-enabled": 14,
+    "decoder-mode-MPX-disabled": 4,
+    "decoder-mode-UD0_COMPAT-enabled": 2,
+    "legacy-branch-of-vector-prefix-in-64-bit": 3,
+    "mandatory-prefix-fallback-unreachable": 2,
+    "mode-compact": 518,
+    "mvex-requires-long-64": 9,
+    "operand-size-index-2-requires-long-64": 31,
+    "prefix-contradiction-osz-without-66": 2,
+    "rex-requires-long-64": 43,
+    "vex2-fixed-field": 76
+  },
+  "negative_probes": {
+    "by_kind": {
+      "boundary-16": 2,
+      "boundary-truncated": 2,
+      "reserved-selector": 1341,
+      "truncation": 18977
+    },
+    "false_acceptance_count": 1163,
+    "outcomes": {
+      "false-acceptance": 1163,
+      "rejected": 19159
+    },
+    "reference_status": {
+      "BAD_REGISTER": 278,
+      "DECODING_ERROR": 1059,
+      "ILLEGAL_LEGACY_PFX": 4,
+      "INSTRUCTION_TOO_LONG": 2,
+      "NO_MORE_DATA": 18979
+    },
+    "total": 20322
+  },
+  "normalization_version": 2,
+  "outcomes": {
+    "matched": 4022,
+    "mismatch": 758,
+    "missing": 13435,
+    "unrepresentable": 762
+  },
+  "outstanding_by_milestone": {
+    "M1-descriptor-v2-interfaces": {
+      "outcomes": {
+        "unrepresentable": 762
+      },
+      "total": 762
+    },
+    "M2-legacy-coverage": {
+      "outcomes": {
+        "mismatch": 608,
+        "missing": 967
+      },
+      "total": 1575
+    },
+    "M3-vex-xop": {
+      "outcomes": {
+        "mismatch": 150,
+        "missing": 3819
+      },
+      "total": 3969
+    },
+    "M4-evex-amx": {
+      "outcomes": {
+        "missing": 8649
+      },
+      "total": 8649
+    }
+  },
+  "profiles": [
+    "legacy-32",
+    "long-64"
+  ],
+  "schema": 1,
+  "seed": 0,
+  "unresolved_count": 0,
+  "xendiza": {
+    "dirty": true,
+    "revision": "57075bb50c3c94020ca4949ddb65e8403fe22ebd"
+  },
+  "zycore": {
+    "revision": "0b2432ced0884fd152b471d97ecf0258ff4d859f",
+    "version": "v1.5.2"
+  },
+  "zydis": {
+    "revision": "a2278f1d254e492f6a6b39f6cb5d1f5d515659dc",
+    "version": "v4.1.1"
+  }
+}

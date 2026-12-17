@@ -2,7 +2,16 @@
 // Input (stdin):  mode TAB hexbytes TAB srcid TAB expected_count
 // Decodes expected_count instructions sequentially (linear sweep), advancing
 // by each decoded length. Stops early on error (length >= 0xE0 convention).
-// Output(stdout): srcid TAB index TAB length TAB mnemonic TAB op1,op2,...
+// Output(stdout): srcid TAB index TAB status/error TAB mnemonic TAB op1,op2,...
+//
+// --single mode emits one line per query with independently extracted C and
+// C++ fields:
+//   srcid C.raw C.valid C.length C.error C.opcode C.operand_count
+//     C.mnemonic C.operands Cpp.raw Cpp.valid Cpp.length Cpp.error
+//     Cpp.opcode Cpp.operand_count Cpp.mnemonic Cpp.operands agree
+// raw is 16 hex digits; valid is 0/1; error is the API error code (0 on
+// success); operand lists are comma-separated.  On error the length is zero
+// and status/error comes from the error accessor, never from the length.
 //
 // This harness uses only the public C and C++ entry points.  Every vector is
 // decoded through both APIs and the results are compared; a mismatch is
@@ -21,6 +30,15 @@
 #include <xendiza/xendiza_c.h>
 
 namespace {
+
+const char* GeneratedMnemonicName(xendiza::OpcodeId id)
+{
+    switch (id)
+    {
+#include "mnemonic_names.inc"
+    default: return nullptr;
+    }
+}
 
 const char* MnemonicName(xendiza::OpcodeId id)
 {
@@ -244,6 +262,8 @@ const char* MnemonicName(xendiza::OpcodeId id)
         MN_CASE(PCMPESTRM) MN_CASE(PCMPESTRI) MN_CASE(PCMPISTRM) MN_CASE(PCMPISTRI)
 #undef MN_CASE
     default: {
+        if (const char* generated = GeneratedMnemonicName(id))
+            return generated;
         static thread_local char buf[16];
         std::snprintf(buf, sizeof buf, "ID_%u", unsigned(id));
         return buf;
@@ -257,9 +277,14 @@ const char* OperandName(xendiza::Operand op)
 #define OP_CASE(name) case xendiza::Operand::name: return #name;
         OP_CASE(noopr)
         OP_CASE(al) OP_CASE(cl) OP_CASE(dl) OP_CASE(bl) OP_CASE(ah) OP_CASE(ch) OP_CASE(dh) OP_CASE(bh)
+        OP_CASE(spl) OP_CASE(bpl) OP_CASE(sil) OP_CASE(dil)
+        OP_CASE(r8b) OP_CASE(r9b) OP_CASE(r10b) OP_CASE(r11b) OP_CASE(r12b) OP_CASE(r13b) OP_CASE(r14b) OP_CASE(r15b)
         OP_CASE(ax) OP_CASE(cx) OP_CASE(dx) OP_CASE(bx) OP_CASE(sp) OP_CASE(bp) OP_CASE(si) OP_CASE(di)
+        OP_CASE(r8w) OP_CASE(r9w) OP_CASE(r10w) OP_CASE(r11w) OP_CASE(r12w) OP_CASE(r13w) OP_CASE(r14w) OP_CASE(r15w)
         OP_CASE(eax) OP_CASE(ecx) OP_CASE(edx) OP_CASE(ebx) OP_CASE(esp) OP_CASE(ebp) OP_CASE(esi) OP_CASE(edi)
+        OP_CASE(r8d) OP_CASE(r9d) OP_CASE(r10d) OP_CASE(r11d) OP_CASE(r12d) OP_CASE(r13d) OP_CASE(r14d) OP_CASE(r15d)
         OP_CASE(rax) OP_CASE(rcx) OP_CASE(rdx) OP_CASE(rbx) OP_CASE(rsp) OP_CASE(rbp) OP_CASE(rsi) OP_CASE(rdi)
+        OP_CASE(r8_reg) OP_CASE(r9_reg) OP_CASE(r10_reg) OP_CASE(r11_reg) OP_CASE(r12_reg) OP_CASE(r13_reg) OP_CASE(r14_reg) OP_CASE(r15_reg)
         OP_CASE(rel8) OP_CASE(rel16) OP_CASE(rel32) OP_CASE(ptr16_16) OP_CASE(ptr16_32)
         OP_CASE(r8) OP_CASE(r16) OP_CASE(r32) OP_CASE(r64)
         OP_CASE(xmm) OP_CASE(ymm) OP_CASE(st0) OP_CASE(sti) OP_CASE(lit1)
@@ -304,11 +329,8 @@ unsigned HexVal(char c)
 // On error returns the error code (>= 0xE0); `mnemonic` and `ops` are cleared.
 // If the two APIs disagree, returns the synthetic mismatch code 0xED.
 unsigned DecodeBoth(int mode, const uint8_t* bytes, size_t size,
-                    const char*& mnemonic, std::string& ops)
+                    std::string& mnemonic, std::string& ops)
 {
-    mnemonic = "";
-    ops.clear();
-
     const auto cpp = (mode == 64)
         ? xendiza::Disasm<64>(gsl::span<const uint8_t>(bytes, size))
         : xendiza::Disasm<32>(gsl::span<const uint8_t>(bytes, size));
@@ -317,41 +339,169 @@ unsigned DecodeBoth(int mode, const uint8_t* bytes, size_t size,
         ? xendiza_disasm64(bytes, size)
         : xendiza_disasm32(bytes, size);
 
-    // Compare length (which also encodes error codes).
-    if (cpp.length != c.length) {
-        return 0xED;
-    }
-
-    // Error codes are returned as length values >= 0xE0.
-    if (cpp.length >= 0xE0) {
-        return cpp.length;
-    }
-
-    // Compare opcode, operand count, and ordered operands.
-    if (static_cast<uint16_t>(cpp.instrId.opcode) != c.opcode) {
-        return 0xED;
-    }
-    if (cpp.instrId.operand_count != c.operand_count) {
-        return 0xED;
-    }
-    for (uint8_t k = 0; k < cpp.instrId.operand_count && k < 4; ++k) {
-        if (static_cast<uint16_t>(cpp.instrId.operands.operand[k]) != c.operands[k]) {
-            return 0xED;
+    struct ApiView {
+        uint64_t raw = 0;
+        bool valid = false;
+        uint8_t length = 0;
+        uint8_t error = 0;
+        uint16_t opcode = 0;
+        uint8_t operand_count = 0;
+        std::string mnemonic;
+        std::string operands;
+    };
+    const auto extract_operand_name = [](uint16_t raw) {
+        if (raw == XENDIZA_OPERAND_INVALID) return OperandName(xendiza::Operand::invalid);
+        return OperandName(static_cast<xendiza::Operand>(raw));
+    };
+    const auto extract_c = [&](const xendiza_decoded_instruction_t result) {
+        ApiView view;
+        view.raw = result.value;
+        view.valid = xendiza_decoded_instruction_valid(result) != 0;
+        view.length = xendiza_decoded_instruction_length(result);
+        view.error = xendiza_decoded_instruction_error(result);
+        view.opcode = xendiza_decoded_instruction_opcode(result);
+        view.operand_count = xendiza_decoded_instruction_operand_count(result);
+        view.mnemonic = MnemonicName(static_cast<xendiza::OpcodeId>(view.opcode));
+        if (view.valid) {
+            const uint8_t n = view.operand_count < XENDIZA_MAX_OPERANDS
+                ? view.operand_count : XENDIZA_MAX_OPERANDS;
+            for (uint8_t k = 0; k < n; ++k) {
+                if (k) view.operands += ",";
+                view.operands += extract_operand_name(
+                    xendiza_decoded_instruction_operand(result, k));
+            }
         }
+        return view;
+    };
+    const auto extract_cpp = [&](const xendiza::DecodedInstruction& result) {
+        ApiView view;
+        view.raw = result.value;
+        view.valid = result.valid();
+        view.length = result.length();
+        view.error = static_cast<uint8_t>(result.error());
+        view.opcode = static_cast<uint16_t>(result.opcode());
+        view.operand_count = result.operand_count();
+        view.mnemonic = MnemonicName(result.opcode());
+        if (view.valid) {
+            const uint8_t n = view.operand_count < xendiza::kMaxOperands
+                ? view.operand_count : xendiza::kMaxOperands;
+            for (uint8_t k = 0; k < n; ++k) {
+                if (k) view.operands += ",";
+                view.operands += OperandName(result.operand(k));
+            }
+        }
+        return view;
+    };
+    const auto c_view = extract_c(c);
+    const auto cpp_view = extract_cpp(cpp);
+    const bool agree = c_view.raw == cpp_view.raw
+        && c_view.valid == cpp_view.valid
+        && c_view.length == cpp_view.length
+        && c_view.error == cpp_view.error
+        && c_view.opcode == cpp_view.opcode
+        && c_view.operand_count == cpp_view.operand_count
+        && c_view.mnemonic == cpp_view.mnemonic
+        && c_view.operands == cpp_view.operands;
+    if (!agree) {
+        mnemonic.clear();
+        ops.clear();
+        return 0xED;
     }
-
-    mnemonic = MnemonicName(cpp.instrId.opcode);
-    for (uint8_t k = 0; k < cpp.instrId.operand_count && k < 4; ++k) {
-        if (k) ops += ",";
-        ops += OperandName(cpp.instrId.operands.operand[k]);
-    }
-    return cpp.length;
+    mnemonic = cpp_view.mnemonic;
+    ops = cpp_view.operands;
+    if (!cpp_view.valid) return cpp_view.error;
+    return cpp_view.length;
 }
 
 } // namespace
 
-int main()
+static int RunSingle()
 {
+    char buf[16384];
+    while (std::fgets(buf, sizeof buf, stdin)) {
+        std::string line(buf);
+        while (!line.empty() && (line.back() == '\n' || line.back() == '\r')) line.pop_back();
+        if (line.empty()) continue;
+
+        // mode TAB hex TAB srcid
+        std::string fields[3];
+        size_t start = 0;
+        for (int i = 0; i < 3; ++i) {
+            auto t = line.find('\t', start);
+            fields[i] = (t == std::string::npos) ? line.substr(start) : line.substr(start, t - start);
+            if (t == std::string::npos) {
+                for (int j = i + 1; j < 3; ++j) fields[j].clear();
+                break;
+            }
+            start = t + 1;
+        }
+        const int mode = std::atoi(fields[0].c_str());
+        const std::string& hex = fields[1];
+        const std::string& srcid = fields[2];
+
+        uint8_t bytes[256];
+        size_t n = 0;
+        for (size_t i = 0; i + 1 < hex.size() && n < 256; i += 2)
+            bytes[n++] = uint8_t((HexVal(hex[i]) << 4) | HexVal(hex[i + 1]));
+
+        const auto cpp = (mode == 64)
+            ? xendiza::Disasm<64>(gsl::span<const uint8_t>(bytes, n))
+            : xendiza::Disasm<32>(gsl::span<const uint8_t>(bytes, n));
+        const auto c = (mode == 64)
+            ? xendiza_disasm64(bytes, n)
+            : xendiza_disasm32(bytes, n);
+
+        const bool c_valid = xendiza_decoded_instruction_valid(c) != 0;
+        const bool cpp_valid = cpp.valid();
+        const uint8_t c_length = xendiza_decoded_instruction_length(c);
+        const uint8_t cpp_length = cpp.length();
+        const uint8_t c_error = xendiza_decoded_instruction_error(c);
+        const uint8_t cpp_error = static_cast<uint8_t>(cpp.error());
+        const uint16_t c_opcode = xendiza_decoded_instruction_opcode(c);
+        const uint16_t cpp_opcode = static_cast<uint16_t>(cpp.opcode());
+        const uint8_t c_count = xendiza_decoded_instruction_operand_count(c);
+        const uint8_t cpp_count = cpp.operand_count();
+        std::string c_ops;
+        std::string cpp_ops;
+        for (uint8_t k = 0; k < c_count && k < XENDIZA_MAX_OPERANDS; ++k) {
+            if (k) c_ops += ",";
+            const uint16_t raw = xendiza_decoded_instruction_operand(c, k);
+            c_ops += OperandName(raw == XENDIZA_OPERAND_INVALID
+                ? xendiza::Operand::invalid : static_cast<xendiza::Operand>(raw));
+        }
+        for (uint8_t k = 0; k < cpp_count && k < xendiza::kMaxOperands; ++k) {
+            if (k) cpp_ops += ",";
+            cpp_ops += OperandName(cpp.operand(k));
+        }
+        const std::string c_mnemonic =
+            MnemonicName(static_cast<xendiza::OpcodeId>(c_opcode));
+        const std::string cpp_mnemonic = MnemonicName(cpp.opcode());
+        const bool agree = c.value == cpp.value
+            && c_valid == cpp_valid
+            && c_length == cpp_length
+            && c_error == cpp_error
+            && c_opcode == cpp_opcode
+            && c_count == cpp_count
+            && c_mnemonic == cpp_mnemonic
+            && c_ops == cpp_ops;
+        std::printf("%s\t%016llx\t%d\t%u\t%u\t%u\t%u\t%s\t%s\t%016llx\t%d\t%u\t%u\t%u\t%u\t%s\t%s\t%d\n",
+            srcid.c_str(),
+            static_cast<unsigned long long>(c.value), c_valid ? 1 : 0, c_length,
+            c_error, c_opcode, c_count, c_mnemonic.c_str(), c_ops.c_str(),
+            static_cast<unsigned long long>(cpp.value), cpp_valid ? 1 : 0,
+            cpp_length, cpp_error, cpp_opcode, cpp_count, cpp_mnemonic.c_str(),
+            cpp_ops.c_str(), agree ? 1 : 0);
+        std::fflush(stdout);
+    }
+    return 0;
+}
+
+int main(int argc, char** argv)
+{
+    if (argc > 1 && std::strcmp(argv[1], "--single") == 0) {
+        return RunSingle();
+    }
+
     char buf[16384];
     while (std::fgets(buf, sizeof buf, stdin)) {
         std::string line(buf);
@@ -383,11 +533,11 @@ int main()
                 std::printf("%s\t%d\t0\t<EOF>\t\n", srcid.c_str(), i);
                 break;
             }
-            const char* mnemonic = "";
+            std::string mnemonic;
             std::string ops;
             const unsigned len = DecodeBoth(mode, bytes + off, n - off, mnemonic, ops);
             std::printf("%s\t%d\t%u\t%s\t%s\n", srcid.c_str(), i,
-                        len, mnemonic ? mnemonic : "UNMAPPED_ID", ops.c_str());
+                        len, mnemonic.c_str(), ops.c_str());
             if (len >= 0xE0) break;  // error code: stop the stream
             off += len;
         }

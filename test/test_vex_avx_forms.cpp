@@ -24,17 +24,17 @@ void ExpectSuccess(int mode, const Bytes& code, size_t size, OpcodeId opcode,
     std::initializer_list<Operand> operands)
 {
     const auto r = Decode(mode, code, size);
-    ASSERT_EQ(r.length, size);
-    EXPECT_EQ(r.instrId.opcode, opcode);
-    ASSERT_EQ(r.instrId.operand_count, operands.size());
+    ASSERT_EQ(r.length(), size);
+    EXPECT_EQ(r.opcode(), opcode);
+    ASSERT_EQ(r.operand_count(), operands.size());
     size_t i = 0;
     for (const auto operand : operands)
-        EXPECT_EQ(r.instrId.operands.operand[i++], operand);
+        EXPECT_EQ(r.operand(static_cast<uint8_t>(i++)), operand);
 }
 
 void ExpectError(int mode, const Bytes& code, size_t size, ErrorCode error)
 {
-    EXPECT_EQ(Decode(mode, code, size).length, static_cast<uint8_t>(error));
+    EXPECT_EQ(Decode(mode, code, size).error(), error);
 }
 
 TEST(VexForms, ImmediateShiftGroupsBothModesAndLengths)

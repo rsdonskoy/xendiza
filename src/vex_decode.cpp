@@ -11,18 +11,27 @@ namespace xendiza::detail {
 
 namespace {
 
-constexpr auto kNoOperands = std::array<Operand, 4>{ Operand::noopr, Operand::noopr, Operand::noopr, Operand::noopr };
-
-constexpr auto Oprs(Operand a, Operand b = Operand::noopr, Operand c = Operand::noopr,
-                    Operand d = Operand::noopr) noexcept -> std::array<Operand, 4>
+constexpr auto MakeNoOperands() noexcept
 {
-    return { a, b, c, d };
+    std::array<Operand, kMaxOperands> ops{};
+    ops.fill(Operand::noopr);
+    return ops;
 }
 
-constexpr auto Form(OpcodeId op, uint8_t n, std::array<Operand, 4> ops,
+constexpr auto kNoOperands = MakeNoOperands();
+
+constexpr auto Oprs(Operand a, Operand b = Operand::noopr, Operand c = Operand::noopr,
+                    Operand d = Operand::noopr) noexcept -> std::array<Operand, kMaxOperands>
+{
+    // VEX forms never exceed four operands; the fifth slot stays noopr so the
+    // fixed-width layout matches InstructionId's operand slots.
+    return { a, b, c, d, Operand::noopr };
+}
+
+constexpr auto Form(OpcodeId op, uint8_t n, std::array<Operand, kMaxOperands> ops,
                     VexModrmShape shape, uint8_t trailing = 0,
                     VexTrailingRole role = VexTrailingRole::None,
-                    std::array<Operand, 4> mem_ops = kNoOperands,
+                    std::array<Operand, kMaxOperands> mem_ops = kNoOperands,
                     uint8_t mem_n = 0) noexcept -> VexOpForm
 {
     if (mem_n == 0) {
@@ -1510,7 +1519,7 @@ static_assert(kVariantSlotCount <= kVexInvalidFormIndex,
               "variant slot indices must fit in uint16_t");
 static_assert(std::is_trivially_copyable_v<VexResolvedForm>);
 static_assert(std::is_trivially_copyable_v<VexVariantDescriptor>);
-static_assert(sizeof(VexResolvedForm) == 14, "resolved-form record layout is fixed");
+static_assert(sizeof(VexResolvedForm) == 16, "resolved-form record layout is fixed");
 static_assert(sizeof(VexVariantDescriptor) == 24, "variant descriptor record layout is fixed");
 
 constexpr auto ModrmNeedsSib(const uint8_t modrm) noexcept -> bool
@@ -1619,7 +1628,11 @@ auto VexDecoder::Decode(gsl::span<const uint8_t> buffer, const VexInfo& info) no
         if (len > MAX_INSTRUCTION_LENGTH) {
             return ERR_UNDEFINED_INSTRUCTION;
         }
-        return { len, { form->opcode, form->operand_count, form->operands } };
+        InstructionId id{};
+        id.set_opcode(form->opcode);
+        id.set_operands(Operands{ form->operands });
+        id.set_operand_count(form->operand_count);
+        return { len, id };
     }
 
     // Read ModR/M: the register/memory side and the reserved-vvvv bit complete
@@ -1743,7 +1756,11 @@ auto VexDecoder::Decode(gsl::span<const uint8_t> buffer, const VexInfo& info) no
 
     // The resolved form already carries the final opcode and the concrete
     // operand pattern for this variant; no further per-form selection runs.
-    return { total_len, { form.opcode, form.operand_count, form.operands } };
+    InstructionId id{};
+    id.set_opcode(form.opcode);
+    id.set_operands(Operands{ form.operands });
+    id.set_operand_count(form.operand_count);
+    return { total_len, id };
 }
 
 } // namespace xendiza::detail
