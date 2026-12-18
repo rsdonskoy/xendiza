@@ -14,6 +14,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -23,6 +24,7 @@ from zydis_descriptor_data import (
     DescriptorEngine,
     DescriptorPath,
     ENCODING_FAMILIES,
+    LEGACY_PREFIXES,
     PROFILE_MODE,
     RuleSet,
     Selector,
@@ -42,6 +44,7 @@ DEFAULT_MAPPING = ROOT / "test/data/zydis_descriptor_mapping.json"
 DEFAULT_ISA = ROOT / "test/data/zydis_descriptor_isa_registry.json"
 DEFAULT_CONSTRAINTS = ROOT / "test/data/zydis_descriptor_constraints.json"
 DEFAULT_OUTPUT = ROOT / "src/generated/zydis"
+DEFAULT_INCLUDE = ROOT / "include"
 DEFAULT_MANIFEST = ROOT / "test/data/zydis_audit_manifest.json"
 MANAGED_FILES = frozenset({
     "LICENSE-Zycore.txt",
@@ -56,6 +59,9 @@ MANAGED_FILES = frozenset({
     "descriptor_resolver.hpp",
     "descriptor_tables.inc",
 })
+PUBLIC_C_IDS = "xendiza/xendiza_ids.h"
+PUBLIC_CPP_IDS = "xendiza/xendiza_ids.hpp"
+PUBLIC_MANAGED_FILES = frozenset({PUBLIC_C_IDS, PUBLIC_CPP_IDS})
 
 NODES = [
     "ADDRESS_SIZE", "EMVEX", "EVEX_B", "MANDATORY_PREFIX", "MODE_AMD",
@@ -609,12 +615,14 @@ def register_constraints(definition, operands) -> int:
     """
     reg_class = rm_class = nd_class = 0
     cs_target_reg = False
+    debug_reg = False
     visible = [operand for operand in operands if operand.visibility != "HIDDEN"]
     for operand in visible:
         semantic = constraint_semantic_type(operand)
         cls = register_class(semantic)
         if operand.encoding == "MODRM_REG":
             reg_class = reg_class or cls
+            debug_reg |= semantic == "DR"
         elif operand.encoding == "MODRM_RM":
             if semantic not in ("MEM",) and not semantic.startswith("MEM_"):
                 rm_class = rm_class or cls
@@ -657,7 +665,24 @@ def register_constraints(definition, operands) -> int:
         | (1 << 14 if definition.uses_vsib else 0)
         | (mask_policy << 15)
         | (1 << 17 if definition.accepts_zero_mask else 0)
+        # All three-bit register class values are taken. DR uses ModR/M.reg
+        # and forbids extension past DR7 independently of the GPR in r/m.
+        | (1 << 18 if debug_reg else 0)
     )
+
+
+def mvex_masks(rules, constraints):
+    # The portable schema-2 export lacks MVEX functionality. Keep one byte
+    # per definition in the reviewed constraints, verified against Decoder.c.
+    indices = {i for family, i in rules.definitions if family == "MVEX"}
+    masks = constraints.get("mvex_sss_masks_hex")
+    if (not isinstance(masks, str) or not re.fullmatch(r"[0-9a-f]+", masks)
+            or len(masks) != len(indices) * 2 or indices != set(range(len(indices)))):
+        fail("incomplete MVEX SSS masks by definition")
+    result = bytes.fromhex(masks)
+    if 0 in result:
+        fail("empty MVEX SSS mask")
+    return result
 
 
 class Model:
@@ -897,6 +922,7 @@ class Model:
         for key in sorted(self.rules_by_page):
             for path in sorted(self.rules_by_page[key], key=lambda p: p.path_id):
                 self.rule_order.append(path)
+        sss_masks = mvex_masks(self.rules, self.constraints)
         for ordinal, path in enumerate(self.rule_order):
             self.rule_ordinal[(path.profile, path.path_id)] = ordinal
             candidates = sorted(
@@ -928,6 +954,10 @@ class Model:
                 q.node in ("MANDATORY_PREFIX", "VEX", "XOP") and q.index == 0
                 for q in path.selectors
             )
+            validation = register_constraints(definition, self.rules.operands_for(definition))
+            if path.family == "MVEX":
+                # Bits 19..26 flag forbidden SSS values. Other families use zero.
+                validation |= (sss_masks[definition.index] ^ 0xFF) << 19
             self.rule_records.append({
                 "selector_offset": selector_offset,
                 "selector_count": len(segment),
@@ -937,8 +967,7 @@ class Model:
                 "protected32": path.validity_protected,
                 "suffix": path.opcodes[2] if path.family == "3DNOW" else 0,
                 "mnemonic": self.mnemonic_id[definition.mnemonic],
-                "validation": register_constraints(
-                    definition, self.rules.operands_for(definition)),
+                "validation": validation,
                 "operand_size_map": definition.operand_size_map,
                 "path": path,
             })
@@ -1016,6 +1045,227 @@ class MeasurementControlModel(Model):
         return True
 
 
+def _legacy_dispatch(pages, roots, edges, actions, fields, branch):
+    """Partially evaluate the same decision DAG for single-prefix legacy forms."""
+    legacy = {(mode, ops): root for (mode, family, _, ops, _, _), root
+              in zip(pages, roots) if family == FAMILY_ID["LEGACY"]}
+    records = list(actions)
+
+    def word_for(index, keys, opcode_size, state):
+        while index >= branch:
+            start = index - branch
+            value = keys.get(fields[edges[start]])
+            if value is None:  # e.g. a selector on ModR/M.rm
+                return 0
+            index = edges[start + 1 + value]
+        if index < 2:
+            return 0
+        word, checks, modrm, tail, _ = records[index - 2]
+        # All encodable legacy GPR and XMM numbers are valid, including
+        # REX.R/B extensions. Constrained registers use the full table.
+        if checks >> 6 or (checks & 7) > 2 or (checks >> 3) > 2:
+            return 0
+        length = opcode_size + (modrm & 1) + tail[state]
+        # Reserve space for a prefix, SIB and disp32. Bit 4 requests address
+        # decoding and is removed before returning the public word.
+        if length + 1 + (5 if modrm == 1 else 0) > 15:
+            return 0
+        return word | length | (0x10 if modrm == 1 else 0)
+
+    # Row order matches try_legacy. REX.R/X cannot affect the selected word.
+    states = [(32, False, 0, 0), (32, True, 0, 0),
+              (64, False, 0, 0), (64, False, 0, 1),
+              (64, False, 1, 0), (64, False, 1, 1), (64, True, 0, 0)]
+    entries, variants, offsets = [], [], {}
+    for mode, osz, w, b in states:
+        keys = dict(MANDATORY_PREFIX=1 + osz, PREFIX_GROUP1=0, REX_W=w, REX_B=b,
+                    OPERAND_SIZE=2 if w else 1 - osz, ADDRESS_SIZE=mode // 32, LOCK=0)
+        for slot in range(512):
+            ops = (slot,) if slot < 256 else (0x0F, slot - 256)
+            root = legacy.get((mode, ops))
+            # Prefixes, map escapes and ambiguous vector leads require parse().
+            if (not root or ops[0] in LEGACY_PREFIXES
+                    or ops[0] in (0x62, 0x8F, 0xC4, 0xC5)
+                    or (mode == 64 and 0x40 <= ops[0] <= 0x4F)
+                    or ops in ((0x0F,), (0x0F, 0x0F), (0x0F, 0x38), (0x0F, 0x3A))):
+                entries.append(0)
+                continue
+            words = []
+            for mod in (1, 0):
+                keys["MODRM_MOD_COMPACT"] = mod
+                for reg in range(8):
+                    keys["MODRM_REG"] = reg
+                    words.append(word_for(root, keys, len(ops), (w << 2) | (osz << 1)))
+            if len(set(words)) == 1:
+                entries.append(words[0])
+            else:
+                group = tuple(words)
+                if group not in offsets:
+                    offsets[group] = len(variants)
+                    variants.extend(group)
+                entries.append((offsets[group] << 8) | 0x80)
+    out = []
+    for name, values in (("Legacy", entries), ("Variants", variants)):
+        out.append(f"inline constexpr uint64_t k{name}[] = {{")
+        for start in range(0, len(values), 4):
+            out.append("    " + ", ".join(f"0x{v:016X}ULL"
+                                          for v in values[start:start+4]) + ",")
+        out.append("};")
+    return out
+
+
+def _compile_dispatch(model, pages):
+    """Compile selector paths to a shared decision DAG. No rule scans at runtime."""
+    # The order also defines the key array in lookup(). ModR/M must come last
+    # so a missing byte does not mask unrelated selector mismatches.
+    fields = ("PP", "MANDATORY_PREFIX", "PREFIX_GROUP1", "REX_W", "REX_B",
+              "OPERAND_SIZE", "ADDRESS_SIZE", "VECTOR_LENGTH", "EVEX_B", "MVEX_E",
+              "MODRM_MOD_COMPACT", "MODRM_REG", "MODRM_RM", "LOCK")
+    widths = {name: DOMAINS[name][1] + 1 for name in fields if name in DOMAINS}
+    widths.update(PP=4, VECTOR_LENGTH=4, LOCK=2)
+    # 0 = undefined, 1 = missing ModR/M. Higher terminals refer to actions.
+    branch = 0x1000
+    actions, nodes, edges, roots = {}, {}, [], []
+    suffixes = [0] * 256
+
+    def action(r, alternate=0):
+        path = r["path"]
+        mode = PROFILE_MODE[path.profile]
+        layout, _ = model.leaves[r["leaf"]]
+        flags, _, imm = model.layouts[layout]
+        tail = []
+        for state in range(8):
+            asz, osz, w = state & 1, (state >> 1) & 1, state >> 2
+            if path.selector_map.get("MANDATORY_PREFIX") == 2:
+                osz = 0
+            index = (2 if mode == 32 else 4 + 2 * w) + osz
+            width = _OPERAND_SIZE_TABLE[r["operand_size_map"]][index] >> 5
+            length = ((mode // 8) >> asz) if flags & 4 else 0
+            if flags & 8:
+                length += imm[width] // 8
+            if flags & 16:
+                length += imm[3 + width] // 8
+            tail.append(length)
+        key = (model.path_result(path, 0), r["validation"], flags & 3,
+               tuple(tail), alternate)
+        return actions.setdefault(key, len(actions) + 2)
+
+    def compile_node(rows):
+        if not rows:
+            return 0
+        field = next((f for f in fields if any(f in s for s, _ in rows)), None)
+        if field is None:
+            chosen = [set(), set()]
+            for _, r in rows:
+                chosen[r["fallback"]].add(action(r))
+            if any(len(group) > 1 for group in chosen):
+                fail(f"ambiguous dispatch leaf: {rows[0][1]['path']}")
+            primary, fallback = (next(iter(group), 0) for group in chosen)
+            if not primary or not fallback or primary == fallback:
+                return primary or fallback
+            return action(next(r for _, r in rows if not r["fallback"]), fallback)
+        children = []
+        for value in range(widths[field]):
+            children.append(compile_node([
+                ({k: v for k, v in s.items() if k != field}, r)
+                for s, r in rows if s.get(field, value) == value
+            ]))
+        if field.startswith("MODRM_"):
+            if any(not r["path"].layout["has_modrm"] for _, r in rows):
+                fail(f"mixed ModR/M availability: {rows[0][1]['path']}")
+            children.append(1)
+        if len(set(children)) == 1:
+            return children[0]
+        node = (fields.index(field), *children)
+        if node not in nodes:
+            nodes[node] = branch + len(edges)
+            edges.extend(node)
+        return nodes[node]
+
+    for mode, family, _, _, start, count in pages:
+        rows = []
+        for r in model.rule_records[start:start+count]:
+            s = r["path"].selector_map
+            fixed = dict(FIXED, MODE_COMPACT=int(mode == 32))
+            if any(s.pop(k, v) != v for k, v in fixed.items()):
+                continue
+            if mode == 32 and r["protected32"]:
+                fail("protected-mode restriction needs a dispatch selector")
+            if s.get("MANDATORY_PREFIX") == 0:
+                del s["MANDATORY_PREFIX"]
+            if s.get("MANDATORY_PREFIX") == 2 and "OPERAND_SIZE" in s:
+                if s["OPERAND_SIZE"] == 0:
+                    continue
+                s["REX_W"] = int(s.pop("OPERAND_SIZE") == 2)
+            for key in ("VEX", "EMVEX", "XOP"):
+                value = s.pop(key, 0)
+                if value:
+                    base, stride = {"VEX": (1, 4), "EVEX": (1, 8),
+                                    "MVEX": (33, 4), "XOP": (1, 3)}[FAMILIES[family]]
+                    s["PP"] = (value - base) // stride
+            if family in (FAMILY_ID["LEGACY"], FAMILY_ID["3DNOW"]) and not r["accepts_lock"]:
+                s["LOCK"] = 0
+            if family == FAMILY_ID["3DNOW"]:
+                # All 3DNow! forms share the same layout and result. The
+                # terminal conflict check below enforces this invariant.
+                suffixes[r["suffix"]] = 1
+            if set(s) - set(fields):
+                fail(f"unsupported dispatch selector {s}")
+            rows.append((s, r))
+        roots.append(compile_node(rows))
+    if len(actions) + 2 > branch or len(edges) + branch > 65536:
+        fail(f"dispatch index overflow: {len(actions)} actions, {len(edges)} edges")
+    out = [f"inline constexpr unsigned kBranch = {branch};",
+           "inline constexpr Action kActions[] = {", "    {}, {},"]
+    for word, checks, modrm, tail, alternate in actions:
+        sizes = ", ".join(map(str, tail))
+        out.append(f"    {{ 0x{word:016X}ULL, {checks}, {alternate}, {modrm}, {{ {sizes} }} }},")
+    out.append("};")
+    # Bytes following ModR/M. Mark every SIB so a missing SIB is reported
+    # before testing the final length. Only mod=00 needs the base field.
+    address = []
+    for addr16 in (False, True):
+        for m in range(256):
+            mod, rm = m >> 6, m & 7
+            sib = not addr16 and rm == 4 and mod != 3
+            absolute = rm == (6 if addr16 else 5)
+            disp = (2 if addr16 else 4) if mod == 2 or (mod == 0 and absolute) else int(mod == 1)
+            address.append(disp + sib + ((0x10 if mod == 0 else 0x20) if sib else 0))
+    for name, kind, values in (("Roots", "uint16_t", roots), ("Edges", "uint16_t", edges),
+                               ("Suffixes", "uint8_t", suffixes), ("Address", "uint8_t", address)):
+        out.append(f"inline constexpr {kind} k{name}[] = {{")
+        for start in range(0, len(values), 16):
+            out.append("    " + ", ".join(map(str, values[start:start+16])) + ",")
+        out.append("};")
+    out.extend(_legacy_dispatch(pages, roots, edges, actions, fields, branch))
+    return out
+
+
+def _page_dispatch(pages):
+    """Index populated (mode, family, map) banks by their final opcode byte."""
+    banks = [0] * (2 * (len(FAMILIES) + 1) * len(MAPS))
+    indices = [0] * 256  # shared empty bank for unsupported maps
+    for ordinal, (mode, family, mapping, ops, _, _) in enumerate(pages, 1):
+        # VEX2 and VEX3 have separate paths even on the same opcode map.
+        if family == FAMILY_ID["VEX"] and ops[0] == 0xC5:
+            family = len(FAMILIES)
+        key = ((mode == 64) * (len(FAMILIES) + 1) + family) * len(MAPS) + mapping
+        if not banks[key]:
+            banks[key] = len(indices) // 256
+            indices.extend([0] * 256)
+        slot = banks[key] * 256 + ops[-1]
+        if indices[slot]:
+            fail(f"ambiguous decoder page index for {mode}, {family}, {mapping}, {ops}")
+        indices[slot] = ordinal
+    out = []
+    for name, kind, values in (("Banks", "uint8_t", banks), ("Indices", "uint16_t", indices)):
+        out.append(f"inline constexpr {kind} k{name}[] = {{")
+        for start in range(0, len(values), 16):
+            out.append("    " + ", ".join(map(str, values[start:start+16])) + ",")
+        out.append("};")
+    return out
+
+
 def inc_arrays(model: Model) -> str:
     out = ["// Generated by generate_zydis_descriptors.py. Do not edit.", ""]
     out.append("namespace instruction {")
@@ -1036,6 +1286,7 @@ def inc_arrays(model: Model) -> str:
         out.append(f"inline constexpr uint8_t kN{item['name']} = {item['id']}u;")
     out.append("} // namespace isa")
     out.append("")
+    out.append("#if defined(XENDIZA_ZYDIS_DESCRIPTOR_AUDIT)")
     out.append("inline constexpr Selector kSelectors[] = {")
     for node, value in model.selectors:
         out.append(f"    {{ {node}u, {value}u }},")
@@ -1121,6 +1372,11 @@ def inc_arrays(model: Model) -> str:
     out.append("")
     out.append("inline constexpr uint16_t kPageCount = %du;" % len(pages))
     out.append("inline constexpr uint16_t kRuleCount = %du;" % len(model.rule_records))
+    out.append("#endif")
+    out.append(f"inline constexpr unsigned kFamilies = {len(FAMILIES)};")
+    out.append(f"inline constexpr unsigned kMaps = {len(MAPS)};")
+    out.extend(_page_dispatch(pages))
+    out.extend(_compile_dispatch(model, pages))
     out.append("")
     return "\n".join(out) + "\n"
 
@@ -1144,6 +1400,7 @@ enum class ErrorCode : uint8_t {
 
 enum class Tier : uint8_t { kIsa = 0, kFull = 1 };
 
+#if defined(XENDIZA_ZYDIS_DESCRIPTOR_AUDIT)
 struct Trace {
     uint16_t path_ordinal = 0;
     uint8_t match_count = 0;
@@ -1151,6 +1408,7 @@ struct Trace {
     uint16_t length = 0;
     bool resolved = false;
 };
+#endif
 
 namespace data {
 struct Selector { uint8_t node; uint8_t value; };
@@ -1170,6 +1428,13 @@ struct Rule {
     uint32_t validation;
 };
 struct Recipe { uint16_t instruction; uint16_t operands[3]; uint8_t isa; uint8_t operand_count; };
+struct Action {
+    uint64_t word;
+    uint32_t validation;
+    uint16_t alternate;
+    uint8_t modrm;
+    uint8_t tail[8];
+};
 struct Page {
     uint8_t mode;
     uint8_t family;
@@ -1236,11 +1501,18 @@ struct Decoded {
     uint8_t evex_mask, evex_z;
     uint8_t mandatory, prefix_group1;
     uint8_t has_osz, has_asz;
-    uint8_t vex_index, xop_index, emvex_index;
-    uint8_t vector_length, evex_b, mvex_e;
+    uint8_t vex_index, xop_index, emvex_index, pp;
+    uint8_t vector_length, evex_b, mvex_e, mvex_sss;
     uint8_t have_modrm_byte;
     uint8_t has_lock;
 };
+
+inline ParseStatus require_bytes(std::size_t size, std::size_t offset,
+                                  std::size_t width) noexcept {
+    if (offset + width > 15u) return kParseUndefined;
+    if (offset + width > size) return kParseInsufficient;
+    return kParseOk;
+}
 
 inline ParseStatus parse(const uint8_t* bytes, std::size_t size, uint8_t mode,
                          Decoded& d) noexcept {
@@ -1251,6 +1523,7 @@ inline ParseStatus parse(const uint8_t* bytes, std::size_t size, uint8_t mode,
     std::size_t index = 0;
     uint8_t rex = 0; bool have_rex = false;
     while (index < size) {
+        if (index >= 15u) return kParseUndefined;
         const uint8_t b = bytes[index];
         if (b == 0xF0) { d.has_lock = 1; }
         else if (b == 0xF2 || b == 0xF3) { d.prefix_group1 = 1; d.mandatory = b == 0xF3 ? 3 : 4; }
@@ -1267,34 +1540,38 @@ inline ParseStatus parse(const uint8_t* bytes, std::size_t size, uint8_t mode,
         ++index;
     }
     d.prefix_len = static_cast<uint8_t>(index);
+    if (index >= 15u) return kParseUndefined;
     if (index >= size) return kParseInsufficient;
     d.rex = have_rex ? rex : 0;
     const uint8_t first = bytes[index];
-    const uint8_t following = index + 1 < size ? bytes[index + 1] : 0;
+    const uint8_t following =
+        (index + 1 < size && index + 1 < 15u) ? bytes[index + 1] : 0;
     const bool no_extension_prefix =
         !have_rex && d.mandatory == 1 && d.prefix_group1 == 0 && !d.has_lock;
     const bool vector_candidate = ((following & 0xF0u) >= 0xC0u || mode == 64) && no_extension_prefix;
     if (first == 0xC4 || first == 0xC5) {
         if (!vector_candidate) { /* fall through below as legacy */ }
         else if (first == 0xC5) {
-            if (index + 2 > size) return kParseInsufficient;
+            const ParseStatus required = require_bytes(size, index + 1, 2);
+            if (required != kParseOk) return required;
             const uint8_t p1 = bytes[index + 1];
             const uint8_t mm = 1, pp = p1 & 3u;
             const uint8_t w = 0, length = (p1 >> 2) & 1u;
-            if (index + 2 >= size) return kParseInsufficient;
             d.encoding = kVex; d.map = mm; d.opcodes[0] = first; d.opcodes[1] = bytes[index + 2]; d.opcode_count = 2;
             d.prefix_len = 2; d.modrm_offset = static_cast<uint8_t>(index + 3);
             d.rex_w = w; d.rex_b = 0; d.vex_index = static_cast<uint8_t>(1 + (pp << 2) + 1);
             d.vec_r = 1u - ((p1 >> 7) & 1u);
             d.vvvv = static_cast<uint8_t>((~(p1 >> 3)) & 0xFu);
-            d.vector_length = length; return kParseOk;
+            d.pp = pp; d.vector_length = length; return kParseOk;
         } else {
-            if (index + 3 > size) return kParseInsufficient;
+            const ParseStatus required = require_bytes(size, index + 1, 2);
+            if (required != kParseOk) return required;
             const uint8_t p1 = bytes[index + 1], p2 = bytes[index + 2];
             const uint8_t mm = p1 & 0x1Fu, pp = p2 & 3u;
             if (mm > 3) return kParseUndefined;
+            const ParseStatus opcode_required = require_bytes(size, index + 3, 1);
+            if (opcode_required != kParseOk) return opcode_required;
             const uint8_t w = (p2 >> 7) & 1u, length = (p2 >> 2) & 1u;
-            if (index + 3 >= size) return kParseInsufficient;
             d.encoding = kVex; d.map = mm; d.opcodes[0] = first; d.opcodes[1] = bytes[index + 3]; d.opcode_count = 2;
             d.prefix_len = 3; d.modrm_offset = static_cast<uint8_t>(index + 4);
             d.rex_w = w; d.rex_b = 1 - ((p1 >> 5) & 1u);
@@ -1302,10 +1579,11 @@ inline ParseStatus parse(const uint8_t* bytes, std::size_t size, uint8_t mode,
             d.vec_x = 1u - ((p1 >> 6) & 1u);
             d.vvvv = static_cast<uint8_t>((~(p2 >> 3)) & 0xFu);
             d.vex_index = static_cast<uint8_t>(mm + (pp << 2) + 1);
-            d.vector_length = length; return kParseOk;
+            d.pp = pp; d.vector_length = length; return kParseOk;
         }
     } else if (first == 0x62 && vector_candidate) {
-        if (index + 4 > size) return kParseInsufficient;
+        const ParseStatus required = require_bytes(size, index + 1, 3);
+        if (required != kParseOk) return required;
         const uint8_t p1 = bytes[index + 1], p2 = bytes[index + 2], p3 = bytes[index + 3];
         const uint8_t pp = p2 & 3u, w = (p2 >> 7) & 1u;
         if ((p2 >> 2) & 1u) {
@@ -1318,7 +1596,8 @@ inline ParseStatus parse(const uint8_t* bytes, std::size_t size, uint8_t mode,
             if (z && aaa == 0) return kParseUndefined;
             if (mode == 32 && v2) return kParseUndefined;
             if (!b && length == 3) return kParseUndefined;
-            if (index + 4 >= size) return kParseInsufficient;
+            const ParseStatus opcode_required = require_bytes(size, index + 4, 1);
+            if (opcode_required != kParseOk) return opcode_required;
             d.encoding = kEvex; d.map = mm <= 3 ? mm : static_cast<uint8_t>(mm + 2);
             d.opcodes[0] = first; d.opcodes[1] = bytes[index + 4]; d.opcode_count = 2;
             d.prefix_len = 4; d.modrm_offset = static_cast<uint8_t>(index + 5);
@@ -1330,10 +1609,11 @@ inline ParseStatus parse(const uint8_t* bytes, std::size_t size, uint8_t mode,
             d.vec_v2 = 1u - ((p3 >> 3) & 1u);
             d.evex_mask = aaa; d.evex_z = z;
             d.emvex_index = static_cast<uint8_t>(mm + (pp << 3) + 1);
-            d.vector_length = length; d.evex_b = b; return kParseOk;
+            d.pp = pp; d.vector_length = length; d.evex_b = b; return kParseOk;
         }
         if (mode != 64 || (p1 & 0xFu) > 3) return kParseUndefined;
-        if (index + 4 >= size) return kParseInsufficient;
+        const ParseStatus opcode_required = require_bytes(size, index + 4, 1);
+        if (opcode_required != kParseOk) return opcode_required;
         const uint8_t mm = p1 & 0xFu;
         d.encoding = kMvex; d.map = mm; d.opcodes[0] = first; d.opcodes[1] = bytes[index + 4]; d.opcode_count = 2;
         d.prefix_len = 4; d.modrm_offset = static_cast<uint8_t>(index + 5);
@@ -1346,14 +1626,17 @@ inline ParseStatus parse(const uint8_t* bytes, std::size_t size, uint8_t mode,
         d.evex_mask = static_cast<uint8_t>(p3 & 7u);
         d.evex_z = 0;
         d.emvex_index = static_cast<uint8_t>(mm + (pp << 2) + 33);
-        d.vector_length = 2; d.mvex_e = (p3 >> 7) & 1u; return kParseOk;
+        d.mvex_sss = (p3 >> 4) & 7u;
+        d.pp = pp; d.vector_length = 2; d.mvex_e = (p3 >> 7) & 1u; return kParseOk;
     } else if (first == 0x8F && (following & 0x1Fu) >= 8) {
         if (!no_extension_prefix) return kParseUndefined;
-        if (index + 4 > size) return kParseInsufficient;
+        const ParseStatus required = require_bytes(size, index + 1, 2);
+        if (required != kParseOk) return required;
         const uint8_t p1 = bytes[index + 1], p2 = bytes[index + 2];
         const uint8_t mm = p1 & 0x1Fu, pp = p2 & 3u;
         if (mm < 8 || mm > 10) return kParseUndefined;
-        if (index + 3 >= size) return kParseInsufficient;
+        const ParseStatus opcode_required = require_bytes(size, index + 3, 1);
+        if (opcode_required != kParseOk) return opcode_required;
         d.encoding = kXop; d.map = static_cast<uint8_t>(mm - 4);
         d.opcodes[0] = first; d.opcodes[1] = bytes[index + 3]; d.opcode_count = 2;
         d.prefix_len = 3; d.modrm_offset = static_cast<uint8_t>(index + 4);
@@ -1362,7 +1645,7 @@ inline ParseStatus parse(const uint8_t* bytes, std::size_t size, uint8_t mode,
         d.vec_x = 1u - ((p1 >> 6) & 1u);
         d.vvvv = static_cast<uint8_t>((~(p2 >> 3)) & 0xFu);
         d.xop_index = static_cast<uint8_t>((mm - 8) + pp * 3 + 1);
-        d.vector_length = (p2 >> 2) & 1u; return kParseOk;
+        d.pp = pp; d.vector_length = (p2 >> 2) & 1u; return kParseOk;
     }
     const uint8_t rex_w = mode == 64 && have_rex ? ((rex >> 3) & 1u) : 0;
     const uint8_t rex_b = mode == 64 && have_rex ? (rex & 1u) : 0;
@@ -1372,14 +1655,16 @@ inline ParseStatus parse(const uint8_t* bytes, std::size_t size, uint8_t mode,
         d.vec_x = (rex >> 1) & 1u;
     }
     if (first == 0x0F) {
-        if (index + 1 >= size) return kParseInsufficient;
+        const ParseStatus required = require_bytes(size, index + 1, 1);
+        if (required != kParseOk) return required;
         const uint8_t second = bytes[index + 1];
         if (second == 0x0F) {
             d.encoding = k3DNow; d.map = 9; d.opcodes[0] = 0x0F; d.opcodes[1] = 0x0F;
             d.opcode_count = 2; d.modrm_offset = static_cast<uint8_t>(index + 2); return kParseOk;
         }
         if (second == 0x38 || second == 0x3A) {
-            if (index + 2 >= size) return kParseInsufficient;
+            const ParseStatus opcode_required = require_bytes(size, index + 2, 1);
+            if (opcode_required != kParseOk) return opcode_required;
             d.encoding = kLegacy; d.map = second == 0x38 ? 2 : 3;
             d.opcodes[0] = 0x0F; d.opcodes[1] = second; d.opcodes[2] = bytes[index + 2];
             d.opcode_count = 3; d.modrm_offset = static_cast<uint8_t>(index + 3); return kParseOk;
@@ -1391,9 +1676,10 @@ inline ParseStatus parse(const uint8_t* bytes, std::size_t size, uint8_t mode,
     d.modrm_offset = static_cast<uint8_t>(index + 1); return kParseOk;
 }
 
+#if defined(XENDIZA_ZYDIS_DESCRIPTOR_AUDIT)
 inline bool need(const uint8_t* bytes, std::size_t size, std::size_t offset,
                  std::size_t width, uint64_t& result) noexcept {
-    if (offset + width > size) return false;
+    if (offset + width > 15u || offset + width > size) return false;
     result = 0;
     for (std::size_t i = 0; i < width; ++i) result |= uint64_t(bytes[offset + i]) << (8 * i);
     return true;
@@ -1473,7 +1759,8 @@ inline int selector_value(const Decoded& d, uint8_t node, const data::Rule& rule
 }
 
 inline bool selectors_match(const Decoded& d, const data::Rule& rule,
-                            bool fallback_pass) noexcept {
+                            bool fallback_pass, bool& missing_modrm) noexcept {
+    bool missing = false;
     for (uint8_t i = 0; i < rule.selector_count; ++i) {
         const data::Selector& s = data::kSelectors[rule.selector_offset + i];
         const bool fallback = (s.node == 3 || s.node == 23 || s.node == 24) && s.value == 0;
@@ -1481,11 +1768,18 @@ inline bool selectors_match(const Decoded& d, const data::Rule& rule,
             if (!fallback_pass) continue;
             continue; // zero selects the fallback branch; it is not a byte value
         }
-        if (selector_value(d, s.node, rule) != static_cast<int>(s.value)) return false;
+        const int value = selector_value(d, s.node, rule);
+        if (value == -1 && !d.have_modrm_byte && s.node >= 14 && s.node <= 16) {
+            missing = true;
+            continue;
+        }
+        if (value != static_cast<int>(s.value)) return false;
     }
-    return true;
+    missing_modrm = missing;
+    return !missing;
 }
 
+#endif
 inline uint8_t mask_register(uint8_t cls, bool reg_field, bool mode64) noexcept {
     if (!mode64) return 0xFFu;
     switch (cls) {
@@ -1514,8 +1808,7 @@ inline uint8_t available_registers(uint8_t cls, uint8_t mode) noexcept {
 }
 
 inline bool valid_registers(const uint8_t* bytes, std::size_t size,
-                            const Decoded& d, const data::Rule& rule) noexcept {
-    const uint32_t validation = rule.validation;
+                            const Decoded& d, uint32_t validation) noexcept {
     const uint8_t reg_class = validation & 7u;
     const uint8_t rm_class = (validation >> 3) & 7u;
     const uint8_t nd_class = (validation >> 6) & 7u;
@@ -1544,21 +1837,24 @@ inline bool valid_registers(const uint8_t* bytes, std::size_t size,
         1, 0, 1, 1, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0};
     if (reg_class == 5 && !control_lookup[reg_id]) return false;
     if (is_reg_form && rm_class == 5 && !control_lookup[rm_id]) return false;
-    if ((rule.validation & (1u << 12)) != 0 && reg_id == 1u) return false;
+    if ((validation & (1u << 12)) != 0 && reg_id == 1u) return false;
+    if ((validation & (1u << 18)) && reg_id >= 8) return false;
+    if (validation & (1u << (19 + d.mvex_sss))) return false;
 
-    const bool gather = (rule.validation & (1u << 9)) != 0;
-    const bool no_source_dest = (rule.validation & (1u << 10)) != 0;
-    const bool no_source_source = (rule.validation & (1u << 11)) != 0;
+    const bool gather = (validation & (1u << 9)) != 0;
+    const bool no_source_dest = (validation & (1u << 10)) != 0;
+    const bool no_source_source = (validation & (1u << 11)) != 0;
     // V' extends either the NDS/NDD source or the VSIB index.
     const bool has_nd = (validation & (1u << 13)) != 0;
     const bool has_vsib = (validation & (1u << 14)) != 0;
     if (!has_nd && (d.vvvv != 0 || (!has_vsib && d.vec_v2 != 0))) return false;
-    const uint8_t mask_policy = (rule.validation >> 15) & 3u;
+    const uint8_t mask_policy = (validation >> 15) & 3u;
     if (mask_policy == 1u && d.evex_mask == 0) return false;
     if (mask_policy == 2u && d.evex_mask != 0) return false;
-    if (d.evex_z && (rule.validation & (1u << 17)) == 0) return false;
+    if (d.evex_z && (validation & (1u << 17)) == 0) return false;
     if (gather) {
-        if (d.modrm_offset + 1 >= size) return false;
+        const std::size_t sib_offset = d.modrm_offset + 1;
+        if (sib_offset >= size || sib_offset >= 15u) return false;
         const uint8_t sib = bytes[d.modrm_offset + 1];
         uint8_t index_id = static_cast<uint8_t>((sib >> 3) & 7u);
         if (mode64) {
@@ -1586,11 +1882,13 @@ inline bool valid_registers(const uint8_t* bytes, std::size_t size,
     return true;
 }
 
+#if defined(XENDIZA_ZYDIS_DESCRIPTOR_AUDIT)
 inline int optional_length(const uint8_t* bytes, std::size_t size, const Decoded& d,
                            const data::Layout& layout, uint8_t& consumed, uint8_t& suffix) noexcept {
     consumed = 0;
     if (!(layout.flags & 1u)) { suffix = d.modrm_offset; return 1; }
     std::size_t start = d.modrm_offset;
+    if (start >= 15u) return -1;
     if (start >= size) return 2;
     uint8_t modrm = bytes[start];
     consumed = 1;
@@ -1612,6 +1910,7 @@ inline int optional_length(const uint8_t* bytes, std::size_t size, const Decoded
         else if (mod == 1) displacement = 1;
         else if (mod == 2) displacement = 4;
         if (rm == 4) {
+            if (start + consumed >= 15u) return -1;
             if (start + consumed >= size) return 2;
             const uint8_t sib = bytes[start + consumed];
             consumed += 1;
@@ -1638,57 +1937,23 @@ inline unsigned immediate_size(const Decoded& d, const data::Layout& layout,
     return bits / 8;
 }
 
-inline int page_compare(uint8_t mode, uint8_t family, uint8_t map, const uint8_t* opcodes,
-                        uint8_t count, const data::Page& page) noexcept {
-    if (mode != page.mode) return mode < page.mode ? -1 : 1;
-    if (family != page.family) return family < page.family ? -1 : 1;
-    if (map != page.map) return map < page.map ? -1 : 1;
-    if (count != page.opcode_count) return count < page.opcode_count ? -1 : 1;
-    for (uint8_t i = 0; i < count; ++i) {
-        if (opcodes[i] != page.opcode[i]) return opcodes[i] < page.opcode[i] ? -1 : 1;
-    }
-    return 0;
+#endif
+
+inline unsigned find_page(const Decoded& d) noexcept {
+    // parse() has already identified map escapes and leaves the 3DNow!
+    // suffix for the final lookup. Only VEX has two leads for the same map.
+    const unsigned family = d.encoding == kVex && d.opcodes[0] == 0xC5
+        ? data::kFamilies : d.encoding;
+    const unsigned row = d.mode == 64 ? data::kFamilies + 1 : 0;
+    const unsigned bank = data::kBanks[(row + family) * data::kMaps + d.map];
+    const unsigned index = data::kIndices[bank * 256 + d.opcodes[d.opcode_count - 1]];
+    return index;
 }
 
-inline const data::Page* find_page(const Decoded& d, uint8_t page_family,
-                                   uint8_t page_map, uint8_t page_opcode_count,
-                                   const uint8_t* page_opcodes) noexcept {
-    std::size_t lo = 0, hi = data::kPageCount;
-    while (lo < hi) {
-        const std::size_t mid = (lo + hi) / 2;
-        const int cmp = page_compare(d.mode, page_family, page_map,
-                                     page_opcodes, page_opcode_count, data::kPages[mid]);
-        if (cmp < 0) hi = mid; else if (cmp > 0) lo = mid + 1;
-        else return &data::kPages[mid];
-    }
-    return nullptr;
-}
-
-inline uint64_t resolve_impl(const uint8_t* bytes, std::size_t size, uint8_t mode,
-                             Trace* trace) noexcept {
-    if (trace) *trace = Trace{};
-    if (mode != 32 && mode != 64) return error_word(ErrorCode::kUnsupportedProfile);
-    if (size == 0) return error_word(ErrorCode::kInsufficientBuffer);
-    // Bound prefix scanning and every offset before narrowing to uint8_t.
-    if (size > 15) size = 15;
-    Decoded d;
-    const ParseStatus parsed = parse(bytes, size, mode, d);
-    if (parsed == kParseInsufficient) {
-        return error_word(ErrorCode::kInsufficientBuffer);
-    }
-    if (parsed != kParseOk) return error_word(ErrorCode::kUndefinedInstruction);
-    if (d.modrm_offset < size) { d.modrm = bytes[d.modrm_offset]; d.have_modrm_byte = 1; }
-    uint8_t page_family = d.encoding;
-    uint8_t page_map = d.map;
-    uint8_t page_opcodes[3] = {0, 0, 0};
-    uint8_t page_count = d.opcode_count;
-    if (d.encoding == k3DNow) {
-        page_opcodes[0] = 0x0F; page_opcodes[1] = 0x0F; page_count = 2;
-    } else {
-        for (uint8_t i = 0; i < d.opcode_count && i < 3; ++i) page_opcodes[i] = d.opcodes[i];
-    }
-    const data::Page* page = find_page(d, page_family, page_map, page_count, page_opcodes);
-    if (!page) return error_word(ErrorCode::kUndefinedInstruction);
+#if defined(XENDIZA_ZYDIS_DESCRIPTOR_AUDIT)
+inline uint64_t audit_rules(const uint8_t* bytes, std::size_t size, const Decoded& d,
+                            const data::Page* page, Trace* trace) noexcept {
+    bool need_more = false;
     for (uint8_t pass = 0; pass < 2; ++pass) {
         uint8_t matches = 0;
         bool conflict = false;
@@ -1701,7 +1966,11 @@ inline uint64_t resolve_impl(const uint8_t* bytes, std::size_t size, uint8_t mod
             const data::Rule& rule = data::kRules[ordinal];
             const bool is_fallback = (rule.flags & 1u) != 0;
             if (is_fallback != (pass == 1)) continue;
-            if (!selectors_match(d, rule, pass == 1)) continue;
+            bool missing_modrm = false;
+            if (!selectors_match(d, rule, pass == 1, missing_modrm)) {
+                if (missing_modrm && d.modrm_offset < 15u) need_more = true;
+                continue;
+            }
             if (d.mode == 32 && (rule.flags & 4u) != 0) continue;
             if ((d.encoding == kLegacy || d.encoding == k3DNow)
                     && d.has_lock && (rule.flags & 2u) == 0) continue;
@@ -1711,20 +1980,29 @@ inline uint64_t resolve_impl(const uint8_t* bytes, std::size_t size, uint8_t mod
             const int optional = optional_length(
                 bytes, size, d, layout, consumed, suffix);
             if (optional == 0) continue;
+            if (optional == -1) continue;
             if (optional == 2) {
-                return error_word(ErrorCode::kInsufficientBuffer);
+                need_more = true;
+                continue;
             }
             unsigned total = static_cast<unsigned>(suffix) + displacement_size(d, layout);
             if (layout.flags & 8u) total += immediate_size(d, layout, rule, 0);
             if (layout.flags & 16u) total += immediate_size(d, layout, rule, 1);
+            if (total > 15u) continue;
             if (d.encoding == k3DNow) {
-                if (total >= size) continue;
+                if (total >= 15u) continue;
+                if (total >= size) {
+                    need_more = true;
+                    continue;
+                }
                 if (bytes[total] != rule.suffix) continue;
                 total += 1;
             }
-            if (total > 15u) continue;
-            if (total > size) return error_word(ErrorCode::kInsufficientBuffer);
-            if (!valid_registers(bytes, size, d, rule)) continue;
+            if (total > size) {
+                need_more = true;
+                continue;
+            }
+            if (!valid_registers(bytes, size, d, rule.validation)) continue;
             ++matches;
             const bool full = (leaf.payload & 0x8000u) != 0;
             const uint16_t rule_isa = full
@@ -1743,11 +2021,14 @@ inline uint64_t resolve_impl(const uint8_t* bytes, std::size_t size, uint8_t mod
         }
         if (matches > 0) {
             if (conflict) {
+#if defined(XENDIZA_ZYDIS_DESCRIPTOR_AUDIT)
                 // Error results keep the diagnostic trace empty; callers use
                 // Trace only to describe a successfully resolved instruction.
                 if (trace) *trace = Trace{};
+#endif
                 return error_word(ErrorCode::kUndefinedInstruction);
             }
+#if defined(XENDIZA_ZYDIS_DESCRIPTOR_AUDIT)
             if (trace) {
                 trace->path_ordinal = chosen;
                 trace->match_count = matches;
@@ -1755,6 +2036,7 @@ inline uint64_t resolve_impl(const uint8_t* bytes, std::size_t size, uint8_t mod
                 trace->length = chosen_length;
                 trace->resolved = true;
             }
+#endif
             const data::Rule& rule = data::kRules[chosen];
             const data::Leaf& leaf = data::kLeaves[rule.leaf];
             if ((leaf.payload & 0x8000u) != 0) {
@@ -1770,22 +2052,327 @@ inline uint64_t resolve_impl(const uint8_t* bytes, std::size_t size, uint8_t mod
             return uint64_t(chosen_length) | (uint64_t(leaf.payload) << 8);
         }
     }
+    if (need_more) return error_word(ErrorCode::kInsufficientBuffer);
     return error_word(ErrorCode::kUndefinedInstruction);
+}
+#endif
+
+inline uint64_t finish(const uint8_t* bytes, std::size_t size, const Decoded& d,
+                       const data::Action& action) noexcept {
+    constexpr auto invalid = error_word(ErrorCode::kUndefinedInstruction);
+    constexpr auto truncated = error_word(ErrorCode::kInsufficientBuffer);
+    unsigned total = d.modrm_offset;
+    if (action.modrm & 1u) {
+        if (total >= 15) return invalid;
+        if (!d.have_modrm_byte) return truncated;
+        ++total;
+        if (!(action.modrm & 2u)) {
+            const unsigned address = data::kAddress[
+                (d.mode == 32 && d.has_asz ? 256 : 0) + d.modrm];
+            if (address & 0x30u) {
+                if (total >= 15) return invalid;
+                if (total >= size) return truncated;
+                if ((address & 0x10u) && (bytes[total] & 7u) == 5) total += 4;
+            }
+            total += address & 15u;
+        }
+    }
+    total += action.tail[d.has_asz | (d.has_osz << 1) | (d.rex_w << 2)];
+    if (total > 15) return invalid;
+    if (d.encoding == k3DNow) {
+        if (total == 15) return invalid;
+        if (total >= size) return truncated;
+        if (!data::kSuffixes[bytes[total++]]) return invalid;
+    }
+    if (total > size) return truncated;
+    if (!valid_registers(bytes, size, d, action.validation)) return invalid;
+    return action.word | total;
+}
+
+inline uint64_t lookup(const uint8_t* bytes, std::size_t size, const Decoded& d,
+                       unsigned page) noexcept {
+    // Same order as _compile_dispatch.fields. Each node is a key number
+    // followed by a dense row of child indices. Shared subtrees are interned.
+    const unsigned m = d.modrm;
+    const unsigned keys[] = {
+        d.pp, d.mandatory, d.prefix_group1, d.rex_w, d.rex_b,
+        d.mode == 64 && d.rex_w ? 2u : 1u - d.has_osz,
+        (d.mode == 64 ? 2u : 1u) - d.has_asz,
+        d.vector_length, d.evex_b, d.mvex_e,
+        d.have_modrm_byte ? unsigned(m < 0xC0) : 2u,
+        d.have_modrm_byte ? (m >> 3) & 7u : 8u,
+        d.have_modrm_byte ? m & 7u : 8u, d.has_lock,
+    };
+    unsigned index = data::kRoots[page - 1];
+    while (index >= data::kBranch) {
+        const auto* row = data::kEdges + (index - data::kBranch);
+        index = row[1 + keys[row[0]]];
+    }
+    if (index < 2) {
+        return error_word(index && d.modrm_offset < 15
+            ? ErrorCode::kInsufficientBuffer : ErrorCode::kUndefinedInstruction);
+    }
+    const auto& action = data::kActions[index];
+    const auto result = finish(bytes, size, d, action);
+    if (length(result) || !action.alternate) return result;
+    // A mandatory-prefix fallback can still succeed after a failed primary.
+    const auto other = finish(bytes, size, d, data::kActions[action.alternate]);
+    return length(other) || result != error_word(ErrorCode::kInsufficientBuffer)
+        ? other : result;
+}
+
+inline uint64_t resolve_impl(const uint8_t* bytes, std::size_t size, uint8_t mode
+#if defined(XENDIZA_ZYDIS_DESCRIPTOR_AUDIT)
+                             , Trace* trace
+#endif
+                             ) noexcept {
+#if defined(XENDIZA_ZYDIS_DESCRIPTOR_AUDIT)
+    if (trace) *trace = Trace{};
+#endif
+    if (mode != 32 && mode != 64) return error_word(ErrorCode::kUnsupportedProfile);
+    if (size == 0) return error_word(ErrorCode::kInsufficientBuffer);
+    Decoded d;
+    const ParseStatus parsed = parse(bytes, size, mode, d);
+    if (parsed == kParseInsufficient) return error_word(ErrorCode::kInsufficientBuffer);
+    if (parsed != kParseOk) return error_word(ErrorCode::kUndefinedInstruction);
+    if (d.modrm_offset < size && d.modrm_offset < 15u) {
+        d.modrm = bytes[d.modrm_offset];
+        d.have_modrm_byte = 1;
+    }
+    const unsigned page = find_page(d);
+    if (!page) return error_word(ErrorCode::kUndefinedInstruction);
+#if defined(XENDIZA_ZYDIS_DESCRIPTOR_AUDIT)
+    if (trace) return audit_rules(bytes, size, d, &data::kPages[page - 1], trace);
+#endif
+    return lookup(bytes, size, d, page);
+}
+
+// Zero requests the full dispatch table, including its error terminals.
+inline uint64_t try_legacy(const uint8_t* bytes, std::size_t size, uint8_t mode) noexcept {
+    if (!size || (mode != 32 && mode != 64)) return 0;
+    unsigned row = mode == 64 ? 2 : 0;
+    unsigned opcode = bytes[0];
+    unsigned pos = 1;
+    if (mode == 64 && (opcode & 0xF0u) == 0x40u) {
+        if (pos >= size) return 0;
+        row += ((opcode >> 2) & 2u) + (opcode & 1u);
+        opcode = bytes[pos++];
+    } else if (opcode == 0x66) {
+        if (pos >= size) return 0;
+        row = mode == 64 ? 6 : 1;
+        opcode = bytes[pos++];
+    }
+    const unsigned prefix = pos - 1;
+    if (opcode == 0x0F) {
+        if (pos >= size) return 0;
+        opcode = 256u + bytes[pos++];
+    }
+    uint64_t word = data::kLegacy[row * 512 + opcode];
+    if (word & 0x80u) {
+        if (pos >= size) return 0;
+        const unsigned m = bytes[pos];
+        word = data::kVariants[(word >> 8) + ((m >> 3) & 7u) + (m >= 0xC0 ? 8 : 0)];
+    }
+    if (!word) return 0;
+    unsigned extra = prefix;
+    if (word & 0x10u) {
+        if (pos >= size) return 0;
+        word -= 0x10u;
+        const unsigned address = data::kAddress[bytes[pos]];
+        extra += address & 15u;
+        if (address & 0x10u) {
+            if (++pos >= size) return 0;
+            if ((bytes[pos] & 7u) == 5) extra += 4;
+        }
+    }
+    return length(word) + extra <= size ? word + extra : 0;
 }
 } // namespace detail
 
+#if defined(XENDIZA_ZYDIS_DESCRIPTOR_AUDIT)
 inline uint64_t resolve(const uint8_t* bytes, std::size_t size, uint8_t mode,
                         Trace* trace = nullptr) noexcept {
+    if (!trace) {
+        if (auto word = detail::try_legacy(bytes, size, mode)) return word;
+    }
     return detail::resolve_impl(bytes, size, mode, trace);
 }
 inline uint64_t resolve(std::span<const uint8_t> bytes, uint8_t mode,
                         Trace* trace = nullptr) noexcept {
-    return detail::resolve_impl(bytes.data(), bytes.size(), mode, trace);
+    return resolve(bytes.data(), bytes.size(), mode, trace);
 }
+#else
+inline uint64_t resolve(const uint8_t* bytes, std::size_t size, uint8_t mode) noexcept {
+    if (auto word = detail::try_legacy(bytes, size, mode)) return word;
+    return detail::resolve_impl(bytes, size, mode);
+}
+inline uint64_t resolve(std::span<const uint8_t> bytes, uint8_t mode) noexcept {
+    return resolve(bytes.data(), bytes.size(), mode);
+}
+#endif
 } // namespace xendiza::zydis_descriptor
 
 #endif // XENDIZA_GENERATED_ZYDIS_DESCRIPTOR_RESOLVER_HPP
 '''
+
+
+_IDENTIFIER = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+
+
+def _public_operand_name(name) -> str:
+    """Map a registry operand name to a portable C/C++ enumerator suffix."""
+    if not isinstance(name, str) or not name or not name.isascii():
+        fail("operand registry: invalid assignment name")
+    suffix = re.sub(r"[^A-Za-z0-9]+", "_", name).strip("_").upper()
+    if not _IDENTIFIER.match(suffix):
+        fail(f"operand registry: cannot form a C identifier from {name!r}")
+    return suffix
+
+
+def _public_enum_data(document: dict, namespace: str, high: int) -> dict:
+    """Validate one registry and return suffix -> value plus alias entries."""
+    if document.get("namespace") != namespace:
+        fail(f"{namespace}: public declaration namespace mismatch")
+    if document.get("reserved", 0) != 0:
+        fail(f"{namespace}: reserved identifier must remain zero")
+    assignments = document.get("assignments")
+    if not isinstance(assignments, list):
+        fail(f"{namespace}: assignments is not a list")
+    values: dict[str, int] = {}
+    names_by_id: dict[int, str] = {}
+    for item in assignments:
+        name, identifier = item.get("name"), item.get("id")
+        if not isinstance(identifier, int) or isinstance(identifier, bool):
+            fail(f"{namespace}: non-integer identifier")
+        if identifier <= 0 or identifier > high:
+            fail(f"{namespace}: identifier {identifier} outside 1..{high}")
+        if identifier in names_by_id:
+            fail(f"{namespace}: duplicate identifier {identifier}")
+        if namespace == "operand":
+            public = _public_operand_name(name)
+        else:
+            public = name
+            if not isinstance(public, str) or not _IDENTIFIER.match(public):
+                fail(f"{namespace}: invalid C identifier name {name!r}")
+        if public in values:
+            fail(f"{namespace}: duplicate or colliding public name {public!r}")
+        values[public] = identifier
+        names_by_id[identifier] = public
+    aliases: dict[str, int] = {}
+    raw_aliases = document.get("aliases") or {}
+    if not isinstance(raw_aliases, dict):
+        fail(f"{namespace}: aliases must be an object")
+    for alias, target in raw_aliases.items():
+        if alias == target:
+            continue
+        if not isinstance(alias, str) or not _IDENTIFIER.match(alias):
+            fail(f"{namespace}: invalid alias name {alias!r}")
+        if alias in values or alias in aliases:
+            fail(f"{namespace}: alias {alias!r} collides with an assignment")
+        if target not in values:
+            fail(f"{namespace}: alias {alias!r} names unknown target {target!r}")
+        aliases[alias] = values[target]
+    return {"values": values, "aliases": aliases, "names_by_id": names_by_id}
+
+
+def public_header_outputs(model: Model) -> dict[str, bytes]:
+    """Emit reviewed registry identifiers as public C and C++ declarations."""
+    mapping_doc = read_json(DEFAULT_MAPPING)
+    instruction_doc = {
+        "schema": 1, "namespace": "instruction", "reserved": 0,
+        "assignments": model.instruction_registry,
+        "aliases": {name: target for name, target in sorted(
+            mapping_doc.get("aliases", {}).items()) if target != name},
+    }
+    operand_doc = {
+        "schema": 1, "namespace": "operand", "reserved": 0,
+        "assignments": model.operand_registry,
+    }
+    isa_doc = read_json(DEFAULT_ISA)
+    tables = (
+        ("instruction", "InstructionId", "xendiza_instruction_id_t",
+         "XENDIZA_INSTRUCTION_", 0xFFFF, instruction_doc),
+        ("operand", "Operand", "xendiza_operand_id_t",
+         "XENDIZA_OPERAND_", 1023, operand_doc),
+        ("isa", "IsaId", "xendiza_isa_id_t",
+         "XENDIZA_ISA_", 0xFF, isa_doc),
+    )
+    validated = []
+    for namespace, class_name, ctype, prefix, high, document in tables:
+        validated.append((
+            namespace, class_name, ctype, prefix,
+            _public_enum_data(document, namespace, high),
+        ))
+
+    c_lines = [
+        "/* Generated by generate_zydis_descriptors.py. Do not edit. */",
+        "#ifndef XENDIZA_IDS_H",
+        "#define XENDIZA_IDS_H",
+        "#include <stdint.h>",
+        "#ifdef __cplusplus",
+        "extern \"C\" {",
+        "#endif",
+        "",
+    ]
+    cpp_lines = [
+        "// Generated by generate_zydis_descriptors.py. Do not edit.",
+        "#ifndef XENDIZA_IDS_HPP",
+        "#define XENDIZA_IDS_HPP",
+        "#include <cstdint>",
+        "namespace xendiza {",
+        "",
+    ]
+    for namespace, class_name, ctype, prefix, data in validated:
+        sentinel_name = "INVALID" if namespace == "operand" else "NONE"
+        sentinel_value = 0xFFFF if namespace == "operand" else 0
+        c_lines.append(f"typedef enum {ctype} {{")
+        cpp_width = "uint8_t" if namespace == "isa" else "uint16_t"
+        cpp_lines.append(f"enum class {class_name} : {cpp_width} {{")
+        c_lines.append(f"    {prefix}{sentinel_name} = {sentinel_value},")
+        cpp_lines.append(f"    {sentinel_name} = {sentinel_value},")
+        # Windows SDK defines IN and OUT as annotation macros. Keep numeric
+        # IDs and the prefixed C names unchanged in either include order.
+        def cpp_name(name):
+            return name + "_" if name in ("IN", "OUT") else name
+
+        ordered = sorted(data["values"].items(), key=lambda item: (item[1], item[0]))
+        for name, value in ordered:
+            c_lines.append(f"    {prefix}{name} = {value},")
+            cpp_lines.append(f"    {cpp_name(name)} = {value},")
+        for alias, value in sorted(data["aliases"].items()):
+            target = data["names_by_id"][value]
+            c_lines.append(f"    {prefix}{alias} = {prefix}{target},")
+            cpp_lines.append(f"    {cpp_name(alias)} = {cpp_name(target)},")
+        c_lines.append(f"}} {ctype};")
+        c_lines.append("")
+        cpp_lines.append("};")
+        cpp_lines.append("")
+    c_lines.extend(["#ifdef __cplusplus", "}", "#endif", "#endif /* XENDIZA_IDS_H */", ""])
+    cpp_lines.extend(["}", "#endif /* XENDIZA_IDS_HPP */", ""])
+    return {
+        PUBLIC_C_IDS: "\n".join(c_lines).encode(),
+        PUBLIC_CPP_IDS: "\n".join(cpp_lines).encode(),
+    }
+
+
+def public_managed_compare(include_dir: Path,
+                           files: dict[str, bytes]) -> list[str]:
+    """Return stale or unexpected public declaration paths."""
+    changed = []
+    for name, data in sorted(files.items()):
+        target = include_dir / name
+        if not target.is_file() or target.read_bytes() != data:
+            changed.append("include/" + name)
+    known = {Path(name).name for name in files}
+    for name in sorted(PUBLIC_MANAGED_FILES):
+        target = include_dir / name
+        if target.parent.is_dir():
+            for item in target.parent.iterdir():
+                if (item.is_file() and item.name not in known
+                        and item.name in PUBLIC_MANAGED_FILES):
+                    changed.append("include/" + name)
+                    break
+    return sorted(set(changed))
 
 
 def build_outputs(model: Model, manifest_path: Path, rules_path: Path,
@@ -1889,6 +2476,8 @@ def build_outputs(model: Model, manifest_path: Path, rules_path: Path,
         name: hashlib.sha256(data).hexdigest()
         for name, data in sorted(files.items()) if name != "descriptor_manifest.json"
     }
+    for name, data in sorted(public_header_outputs(model).items()):
+        manifest["generated_files"]["include/" + name] = hashlib.sha256(data).hexdigest()
     files["descriptor_manifest.json"] = (
         json.dumps(provenance, indent=2, ensure_ascii=False) + "\n").encode()
     return files, path_map, manifest
@@ -2061,13 +2650,60 @@ def rollback_publication(output: Path, manifest: Path, backup_dir: Path,
             manifest.unlink()
 
 
+def _backup_public_files(include_dir: Path,
+                         files: dict[str, bytes],
+                         backup_dir: Path) -> set[str]:
+    """Copy and verify existing public declarations before any mutation."""
+    existing: set[str] = set()
+    include_dir.mkdir(parents=True, exist_ok=True)
+    for name in sorted(files):
+        target = include_dir / name
+        if not target.is_file():
+            continue
+        existing.add(name)
+        source_digest = sha(target)
+        destination = backup_dir / name
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            shutil.copy2(target, destination)
+        except OSError as error:
+            fail(f"backup failed before public declaration publication: {error}")
+        if (not destination.is_file() or sha(destination) != source_digest
+                or sha(target) != source_digest):
+            fail(f"backup verification failed for public declaration {name}")
+    return existing
+
+
+def _rollback_public_files(include_dir: Path, backup_dir: Path,
+                           changed: set[str], existing: set[str]) -> None:
+    for name in sorted(changed):
+        target = include_dir / name
+        if name in existing:
+            target.write_bytes((backup_dir / name).read_bytes())
+        elif target.exists():
+            target.unlink()
+
+
 def publish_snapshot(stage: Path, output: Path, manifest: Path,
                      files: dict[str, bytes], manifest_doc: dict,
-                     backup_dir: Path) -> tuple[set[str], set[str]]:
+                     backup_dir: Path, *, public_stage: Path | None = None,
+                     include_dir: Path | None = None,
+                     public_files: dict[str, bytes] | None = None,
+                     ) -> tuple[set[str], set[str]]:
     """Publish staged files, rolling back only targets already changed."""
+    public_mode = (public_stage is not None or include_dir is not None
+                   or public_files is not None)
+    if public_mode and not all(item is not None for item in (
+            public_stage, include_dir, public_files)):
+        fail("public declaration publication requires stage, include dir and files")
     existing, manifest_backup = backup_publication(output, manifest, backup_dir)
+    public_existing: set[str] = set()
+    if public_mode:
+        public_existing = _backup_public_files(
+            include_dir, public_files, backup_dir / "include")
     replaced: set[str] = set()
     removed: set[str] = set()
+    public_changed: set[str] = set()
     manifest_attempted = False
     try:
         for name in sorted(files):
@@ -2076,6 +2712,17 @@ def publish_snapshot(stage: Path, output: Path, manifest: Path,
         for name in sorted(existing - set(files)):
             (output / name).unlink()
             removed.add(name)
+        if public_mode:
+            for name in sorted(public_files):
+                target = include_dir / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                os.replace(public_stage / name, target)
+                public_changed.add(name)
+            for name in sorted(PUBLIC_MANAGED_FILES - set(public_files)):
+                target = include_dir / name
+                if target.is_file():
+                    target.unlink()
+                    public_changed.add(name)
         manifest_attempted = True
         manifest.write_text(json.dumps(manifest_doc, indent=2) + "\n",
                             encoding="utf-8", newline="\n")
@@ -2083,6 +2730,10 @@ def publish_snapshot(stage: Path, output: Path, manifest: Path,
         rollback_publication(
             output, manifest, backup_dir, replaced | removed,
             manifest_attempted, manifest_backup)
+        if public_mode:
+            _rollback_public_files(
+                include_dir, backup_dir / "include",
+                public_changed, public_existing)
         raise
     return replaced, removed
 
@@ -2091,12 +2742,37 @@ def compile_check(output: Path, build_dir: Path) -> None:
     compiler = shutil.which("clang++") or shutil.which("g++")
     if compiler is None:
         fail("no C++ compiler available for staged compile check")
+    c_compiler = shutil.which("clang") or shutil.which("gcc")
+    if c_compiler is None:
+        fail("no C compiler available for staged public declaration check")
     build_dir.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="descriptor-stage-", dir=build_dir) as td:
         temp = Path(td)
         shutil.copytree(output, temp / "generated")
+        include_root = output.parent / "include"
+        if include_root.is_dir():
+            shutil.copytree(include_root, temp / "include")
+            public_check = (
+                '#include "include/xendiza/xendiza_ids.hpp"\n'
+                'static_assert(static_cast<uint16_t>(xendiza::InstructionId::NONE) == 0, "inst zero");\n'
+                'static_assert(xendiza::InstructionId::CMOVNB == xendiza::InstructionId::CMOVAE, "inst alias");\n'
+                'static_assert(static_cast<uint16_t>(xendiza::Operand::INVALID) == 0xFFFFu, "operand sentinel");\n'
+                'static_assert(static_cast<unsigned>(xendiza::IsaId::NONE) == 0u, "isa zero");\n'
+            )
+            public_c_check = (
+                '#include "include/xendiza/xendiza_ids.h"\n'
+                '_Static_assert(XENDIZA_INSTRUCTION_NONE == 0, "inst zero");\n'
+                '_Static_assert(XENDIZA_INSTRUCTION_CMOVNB == XENDIZA_INSTRUCTION_CMOVAE, "inst alias");\n'
+                '_Static_assert(XENDIZA_OPERAND_INVALID == 0xFFFFu, "operand sentinel");\n'
+                '_Static_assert(XENDIZA_ISA_NONE == 0, "isa zero");\n'
+                'int main(void) { return 0; }\n'
+            )
+        else:
+            public_check = ''
+            public_c_check = ''
         (temp / "check.cpp").write_text(
             '#include "generated/descriptor_resolver.hpp"\n'
+            + public_check +
             'using namespace xendiza::zydis_descriptor;\n'
             'static bool rejected(uint64_t w) {\n'
             '    return w == error_word(ErrorCode::kUndefinedInstruction);\n'
@@ -2152,6 +2828,20 @@ def compile_check(output: Path, build_dir: Path) -> None:
                 f"staged C++ smoke test failed with exit code {run.returncode}: "
                 + run.stderr
             )
+        if public_c_check:
+            (temp / "check_c.c").write_text(public_c_check, encoding="utf-8")
+            c_exe = temp / ("check_c.exe" if os.name == "nt" else "check_c")
+            result = subprocess.run(
+                [c_compiler, "-std=c11", "-I", str(temp), str(temp / "check_c.c"),
+                 "-o", str(c_exe)],
+                capture_output=True, text=True)
+            if result.returncode != 0:
+                fail("staged public C declaration compile failed:\n"
+                     + result.stderr[-4000:])
+            run = subprocess.run([str(c_exe)], capture_output=True, text=True)
+            if run.returncode != 0:
+                fail(f"staged public C check failed with exit code {run.returncode}: "
+                     + run.stderr)
 
 
 def verify_staged_snapshot(stage: Path, args, manifest: dict) -> None:
@@ -2178,18 +2868,23 @@ def verify_staged_snapshot(stage: Path, args, manifest: dict) -> None:
         for required in (inventory, reference, trace):
             if not required.is_file():
                 fail(f"missing {required}. Build the audit helpers and run audit_zydis.py first")
-        subprocess.run([
+        command = [
             compiler, "-std=c++20", "-I", str(stage),
             str(diff / "zydis_descriptor_probe.cpp"), "-o", str(probe),
-        ], check=True)
-        subprocess.run([
+        ]
+        subprocess.run(command, check=True)
+        verify_command = [
             sys.executable, str(diff / "verify_zydis_descriptors.py"),
             "--rules", str(args.rules), "--output-dir", str(stage),
             "--manifest", str(candidate), "--audit-manifest", str(candidate),
             "--decoder-tables", str(source / "src/Generated/DecoderTables.inc"),
             "--inventory", str(inventory), "--reference", str(reference),
             "--trace", str(trace), "--probe", str(probe),
-        ], check=True)
+        ]
+        public_include = stage.parent / "include"
+        if public_include.is_dir():
+            verify_command.extend(["--include-dir", str(public_include)])
+        subprocess.run(verify_command, check=True)
     except (OSError, subprocess.CalledProcessError, verify_reference.ReferenceError) as error:
         fail(f"staged descriptor verification failed (audit directory {audit}): {error}")
 
@@ -2202,10 +2897,17 @@ def main(argv=None) -> int:
     mode.add_argument("--check", action="store_true")
     mode.add_argument("--write", action="store_true")
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)
+    parser.add_argument("--include-dir", type=Path, default=None)
     parser.add_argument("--manifest", type=Path, default=DEFAULT_MANIFEST)
     args = parser.parse_args(argv)
     try:
         current_out = args.output_dir
+        if args.include_dir is not None:
+            current_include = args.include_dir
+        elif current_out.resolve() == DEFAULT_OUTPUT.resolve():
+            current_include = DEFAULT_INCLUDE
+        else:
+            current_include = current_out.parent / "include"
         existing_instruction = current_out / "descriptor_instruction_registry.json"
         rules, constraints, policy, raw_policy, canonical, isa, instructions = load_inputs(
             args.rules,
@@ -2226,6 +2928,7 @@ def main(argv=None) -> int:
         )
         files, path_map, manifest = build_outputs(
             model, args.manifest, args.rules, sha(args.rules))
+        public_files = public_header_outputs(model)
         # Input instruction/operand registries are append-only.  On first
         # write they bootstrap from the policy; later invocations must match.
         for name, doc in (
@@ -2249,6 +2952,7 @@ def main(argv=None) -> int:
                         fail(f"{name}: appended {key!r} reuses an old identifier")
         if not args.write:
             changed = managed_compare(current_out, files)
+            changed.extend(public_managed_compare(current_include, public_files))
             changed_manifest = (
                 json.loads(args.manifest.read_text(encoding="utf-8")) if args.manifest.exists() else None
             ) != manifest
@@ -2271,14 +2975,22 @@ def main(argv=None) -> int:
         with tempfile.TemporaryDirectory(prefix="descriptor-build-", dir=args.build_dir) as td:
             stage = Path(td) / "out"
             stage.mkdir()
+            public_stage = Path(td) / "include"
+            public_stage.mkdir()
             for name, data in files.items():
                 (stage / name).write_bytes(data)
+            for name, data in public_files.items():
+                target = public_stage / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(data)
             compile_check(stage, args.build_dir)
             verify_staged_snapshot(stage, args, manifest)
             current_out.mkdir(parents=True, exist_ok=True)
             backup = Path(td) / "backup"
             replaced, removed = publish_snapshot(
-                stage, current_out, args.manifest, files, manifest, backup)
+                stage, current_out, args.manifest, files, manifest, backup,
+                public_stage=public_stage, include_dir=current_include,
+                public_files=public_files)
         print(
             f"generated {len(files)} descriptor files "
             f"({len(replaced)} published, {len(removed)} obsolete removed)"

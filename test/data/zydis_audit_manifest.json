@@ -84,12 +84,14 @@
     "LICENSE-Zycore.txt": "a111d9315012e6cf95bcd0c1660bd1c9b63d4bdfb3edb1a6e904d49605825caf",
     "LICENSE-Zydis.txt": "77f4584207ed4f10ca1455dfdd25264687321221692f37761e3c7d62100e3d9e",
     "LICENSE.txt": "3d8111546baf8706870afddf2959860c752f518807e0f1da7428c658b9cf7157",
-    "descriptor_constraints.json": "ac3dc8967cdaea325aa173da02d04f6983acdb81d2bb606cd2204d2b3bc38abe",
+    "descriptor_constraints.json": "38f19228c73fd6f4c7906f8087b83621d1e986c6ca5e1097cd54a7d5270a9d34",
     "descriptor_instruction_registry.json": "e23671afd29972a17c8f1d43f51ac23c03a0d4d199ae095600ce61aba8fffb4c",
     "descriptor_isa_registry.json": "1f102ae0d36634936d12d64cc5ebe8bb92cad756746effcf005179f412de2aa2",
     "descriptor_operand_registry.json": "905ccf6c79c07b6c785a46af2729c363ed263dd426a0048ab2670dc2d5034a31",
     "descriptor_policy.json": "cee3f030f466a1f7af0a2f9fdca9300379b5b56ebfad936bca6be1606cbc0dbe",
-    "descriptor_resolver.hpp": "49cc0c812f56fc06e1c4cfe8df4fe06344ead7c1cba646992939b181ced5e259",
-    "descriptor_tables.inc": "49c38979b665b60278d91b5c82a42195b518fba2f65cb666a7ef6c04bf892ffa"
+    "descriptor_resolver.hpp": "c9eddc3a864e8565950cd3d411edda3727527df53fc7a9e48ba31a532949b1a3",
+    "descriptor_tables.inc": "b2519562a9951fe52cf5aaeb3e077a6ca6c49eedca1e5e8308c537deae19e289",
+    "include/xendiza/xendiza_ids.h": "cb78e31bf7119b99fe59ed584e8159973bbddcbf7f4b55c1006231fff1497e10",
+    "include/xendiza/xendiza_ids.hpp": "ea3c175c1b805f6b53200bdb197be8ff2b8e0d56bdf0e02856560bd56fed7b39"
   }
 }

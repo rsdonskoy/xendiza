@@ -49,6 +49,9 @@ cmake --build build_ninja --target xendiza_bench
 # Synthetic seed (79-byte legacy-opcode tile, backward-compatible default)
 ./xendiza_bench.exe [--mb N] [--iters N]
 
+# Common 32/64-bit length scans used for the descriptor transition
+./xendiza_bench.exe --common --mb 8 --iters 30
+
 # A single raw-bytes file (e.g. your own .text dump)
 ./xendiza_bench.exe --file path/to/code.bin [--iters N]
 
@@ -60,6 +63,13 @@ cmake --build build_ninja --target xendiza_bench
 ```
 
 Corpus source priority: `--file` > `--fixture` (concatenated) > synthetic seed.
+
+`--common` runs both modes on identical 256-byte blocks. Each contains
+five copies of the original 46-byte sequence followed by 26 NOP bytes.
+The benchmark checks the decoded counts, zero errors and length checksums.
+With 8 MiB and 30 iterations it expects 104,202,240 instructions in 32-bit
+mode and 99,287,040 in 64-bit mode. Both checksums must be 251,658,240.
+This mode is exclusive with `--file` and `--fixture`.
 
 ## Fixtures
 

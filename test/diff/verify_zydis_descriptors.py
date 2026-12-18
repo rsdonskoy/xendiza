@@ -3,8 +3,8 @@
 This is deliberately a consumer of the pinned raw export, generator inputs,
 and generated snapshot.  Expected runtime words come from the export
 definition and the independent reference decoder, never from the generated
-rules.  The only executable linked against the descriptor tables is the
-standalone mode-and-bytes probe.
+rules. Staging uses an isolated mode-and-bytes probe. Production checks
+also replay the same inputs through all public entry points.
 """
 
 from __future__ import annotations
@@ -12,8 +12,10 @@ from __future__ import annotations
 import argparse
 from collections import defaultdict
 import csv
+from dataclasses import dataclass
 import hashlib
 import json
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -24,7 +26,9 @@ sys.path.insert(0, str(DIFF))
 sys.path.insert(0, str(DIFF / "zydis_audit"))
 
 import generate_zydis_descriptors as gen  # noqa: E402
-from audit_zydis import run_reference_batch, run_trace_batch  # noqa: E402
+from audit_zydis import (check_public_word, run_harness_batch,
+                         run_reference_batch, run_trace_batch)  # noqa: E402
+from zydis_audit.classify import expected_error_for_status
 from zydis_audit import forms, normalize, probes, tables  # noqa: E402
 
 POLICY_SHA = "cee3f030f466a1f7af0a2f9fdca9300379b5b56ebfad936bca6be1606cbc0dbe"
@@ -121,10 +125,16 @@ def verify_fault_detection() -> None:
                 f"fault guard accepted {name}")
 
 
+@dataclass(frozen=True)
+class Probe:
+    executable: Path
+    harness: Path | None
+
+
 def verify_register_variation(rows: list[dict[str, str]],
                               references: dict[str, dict],
                               actuals: dict[str, dict],
-                              probe_path: Path, reference_path: Path,
+                              probe_path: Probe, reference_path: Path,
                               raw_policy: list[str],
                               per_mode: int = 128) -> tuple[int, int]:
     """Resolve varied register indices from bytes, never from a witness key."""
@@ -204,7 +214,7 @@ def verify_register_variation(rows: list[dict[str, str]],
     return accepted, len(distinct_rows)
 
 
-def verify_rex_order(probe_path: Path, reference_path: Path) -> int:
+def verify_rex_order(probe_path: Probe, reference_path: Path) -> int:
     # Each first byte is an ignored REX. Only the length may change.
     cases = ("48660500000000", "48668bc0", "416690", "416790",
              "4867b800000000", "4166488bc0", "48408bc0")
@@ -223,14 +233,42 @@ def verify_rex_order(probe_path: Path, reference_path: Path) -> int:
     return len(cases)
 
 
-def verify_vector_prefix_variants(rows, probe_path: Path, reference_path: Path,
-                                  isa_ids: dict) -> int:
+def mvex_sss_masks(source: Path, rules) -> bytes:
+    """Recover the v4.1.1 SSS validity bitmap for each exported MVEX definition."""
+    decoder = (source / "Decoder.c").read_text(encoding="utf-8")
+    definitions = (source / "Generated/InstructionDefinitions.inc").read_text(encoding="utf-8")
+    table = decoder.partition("// Check for invalid MVEX.SSS values")[2].partition("};")[0]
+    masks = {}
+    for name, row in re.findall(r"// (ZYDIS_MVEX_FUNC_\w+)\s*\{([01, ]+)\}", table):
+        bits = [int(x) for x in row.split(",")]
+        require(len(bits) == 8 and name not in masks, f"invalid SSS row {name}")
+        masks[name] = sum(bit << i for i, bit in enumerate(bits))
+    require(len(masks) == 26, "incomplete MVEX functionality table")
+    section = definitions.partition("ISTR_DEFINITIONS_MVEX[]")[2].partition("};")[0]
+    rows = re.findall(r"ZYDIS_MNEMONIC_(\w+).*?\b(ZYDIS_MVEX_FUNC_\w+)", section)
+    check(len(rows), sum(f == "MVEX" for f, _ in rules.definitions), "MVEX definition count")
+    result = bytearray()
+    for index, (name, function) in enumerate(rows):
+        check(name, rules.definitions["MVEX", index].mnemonic, f"MVEX definition {index}")
+        require(function in masks, f"unknown SSS functionality {function}")
+        result.append(masks[function])
+    return bytes(result)
+
+
+def verify_vector_prefix_variants(rows, probe_path: Probe, reference_path: Path,
+                                  isa_ids: dict) -> tuple[int, int]:
     """Toggle vvvv, V', mask and zeroing bits independently of the rule model."""
     variants = set()
+    sss_variants = set()
     for row in rows:
         if row["encoding"] not in ("EVEX", "MVEX", "VEX", "XOP"):
             continue
         data = bytearray.fromhex(row["witness_hex"])
+        if row["encoding"] == "MVEX":
+            witness = data[:int(row["reference_length"])]
+            for sss in range(8):
+                witness[3] = (witness[3] & 0x8F) | (sss << 4)
+                sss_variants.add((int(row["mode"]), bytes(witness)))
         if data[0] not in (0x62, 0xC4, 0xC5, 0x8F):
             continue
         fields = [(1 if data[0] == 0xC5 else 2, (8, 64))]
@@ -242,7 +280,9 @@ def verify_vector_prefix_variants(rows, probe_path: Path, reference_path: Path,
                 variants.add((int(row["mode"]), bytes(data)))
                 data[offset] ^= bit
     check(len(variants), 56381, "pinned vector prefix variant count")
-    ordered = sorted(variants)
+    check(len(sss_variants), 3256, "pinned MVEX SSS variant count")
+    rejected_sss = 0
+    ordered = sorted(variants | sss_variants)
     for start in range(0, len(ordered), 4096):
         queries = [(str(i), mode, data)
                    for i, (mode, data) in enumerate(ordered[start:start + 4096])]
@@ -257,11 +297,13 @@ def verify_vector_prefix_variants(rows, probe_path: Path, reference_path: Path,
             if valid:
                 check(actual["word"], (isa_ids[ref["isa_set"]] << 8) | ref["length"], label)
             else:
-                check(actual["word"] & ~0xFF00, 0, label)
-    return len(ordered)
+                check(actual["word"], expected_error_for_status(ref["status"]) << 8, label)
+                rejected_sss += (mode, data) in sss_variants
+    check(rejected_sss, 812, "rejected MVEX SSS variants")
+    return len(variants), len(sss_variants)
 
 
-def verify_vector_sources(probe_path: Path, reference_path: Path, isa_ids: dict) -> int:
+def verify_vector_sources(probe_path: Probe, reference_path: Path, isa_ids: dict) -> int:
     cases = {
         "zmm16-reg": "62f17c4058c0",
         "zmm16-mem": "62f17c405800",
@@ -285,7 +327,7 @@ def verify_vector_sources(probe_path: Path, reference_path: Path, isa_ids: dict)
     return len(cases)
 
 
-def verify_mask_legality(probe_path: Path, reference_path: Path) -> int:
+def verify_mask_legality(probe_path: Probe, reference_path: Path) -> int:
     """Cover allowed, required, forbidden, and zero-mask register/memory cases."""
     cases = [
         ("allowed-unmasked", bytes.fromhex("62f17c481100"), True),
@@ -497,12 +539,12 @@ def parse_probe_line(line: str) -> dict:
     }
 
 
-def run_probe(executable: Path, queries: list[tuple[str, int, bytes]]) -> dict[str, dict]:
+def run_probe(probe: Probe, queries: list[tuple[str, int, bytes]]) -> dict[str, dict]:
     lines = []
     for query_id, mode, data in queries:
         lines.append(f"{mode}\t{data.hex() if data else '-'}")
     process = subprocess.run(
-        [str(executable)], input="\n".join(lines) + "\n", capture_output=True,
+        [str(probe.executable)], input="\n".join(lines) + "\n", capture_output=True,
         text=True, timeout=1800, encoding="utf-8",
     )
     require(process.returncode == 0,
@@ -510,7 +552,14 @@ def run_probe(executable: Path, queries: list[tuple[str, int, bytes]]) -> dict[s
     outputs = process.stdout.splitlines()
     require(len(outputs) == len(queries),
             f"probe returned {len(outputs)} lines for {len(queries)} queries")
-    return {query[0]: parse_probe_line(line) for query, line in zip(queries, outputs)}
+    results = {query[0]: parse_probe_line(line) for query, line in zip(queries, outputs)}
+    if probe.harness:
+        for start in range(0, len(queries), 4096):
+            batch = queries[start:start + 4096]
+            public = run_harness_batch(probe.harness, batch)
+            for key, mode, data in batch:
+                check_public_word(public[key], results[key]["word"], f"{key} {mode}:{data.hex()}")
+    return results
 
 
 def run_all(args) -> dict:
@@ -521,6 +570,9 @@ def run_all(args) -> dict:
     rules, constraints, policy, raw_policy, canonical, isa_registry, instructions = (
         gen.load_inputs(rules_path, output_dir / "descriptor_instruction_registry.json")
     )
+    check(constraints["mvex_sss_masks_hex"],
+          mvex_sss_masks(args.decoder_tables.parent.parent, rules).hex(),
+          "MVEX SSS masks by definition")
     require(len(raw_policy) == 90, "policy must contain exactly 90 raw names")
     require(len(set(raw_policy)) == 90, "policy raw names are not unique")
     require(len(policy) == 90, "policy aliases collapsed distinct names")
@@ -552,6 +604,17 @@ def run_all(args) -> dict:
     check(actual_names, expected_names, "managed snapshot file set")
     for name, data in files.items():
         check(sha((output_dir / name).read_bytes()), sha(data), f"fresh hash for {name}")
+    public_files = gen.public_header_outputs(model)
+    public_verified = 0
+    if args.include_dir is not None:
+        for name, data in sorted(public_files.items()):
+            target = args.include_dir / name
+            require(target.is_file(), f"missing public declaration {name}")
+            check(sha(target.read_bytes()), sha(data),
+                  f"fresh hash for include/{name}")
+            public_verified += 1
+        stale = gen.public_managed_compare(args.include_dir, public_files)
+        require(not stale, f"stale public declarations: {stale}")
     manifest = json.loads(files["descriptor_manifest.json"].decode("utf-8"))
     check(manifest["schema"], 1, "manifest schema")
     check(manifest["normalization_version"], 2, "normalization version")
@@ -591,7 +654,7 @@ def run_all(args) -> dict:
     with inventory_path.open(encoding="utf-8", newline="") as stream:
         rows = list(csv.DictReader(stream))
     require(len(rows) == 18977, "inventory row count")
-    vector_variants = verify_vector_prefix_variants(
+    vector_variants, sss_variants = verify_vector_prefix_variants(
         rows, args.probe, args.reference, model.isa_id)
     inventory_keys = {(int(row["mode"]), row["base_key"]) for row in rows}
     require(len(inventory_keys) == 16216, "inventory base-key count")
@@ -817,6 +880,8 @@ def run_all(args) -> dict:
         "mask_legality_cases": mask_cases,
         "vector_source_cases": vector_cases,
         "vector_prefix_variants": vector_variants,
+        "mvex_sss_variants": sss_variants,
+        "public_replay": args.probe.harness is not None,
         "rex_order_cases": rex_cases,
         "varied_register_source_rows": register_rows,
         "full": full_counts,
@@ -829,7 +894,7 @@ def run_all(args) -> dict:
         "negative_probes": len(selected),
         "negative_by_kind": kinds,
         "false_successes": 0,
-        "snapshot_files_verified": len(files) + 1,
+        "snapshot_files_verified": len(files) + 1 + public_verified,
     }
     if args.report:
         args.report.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n",
@@ -842,6 +907,7 @@ def main(argv=None) -> int:
     parser.add_argument("--rules", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, default=gen.DEFAULT_OUTPUT)
     parser.add_argument("--manifest", type=Path, default=gen.DEFAULT_MANIFEST)
+    parser.add_argument("--include-dir", type=Path, default=gen.DEFAULT_INCLUDE)
     parser.add_argument("--audit-manifest", type=Path,
                         default=ROOT / "test/data/zydis_audit_manifest.json")
     parser.add_argument("--decoder-tables", type=Path, required=True)
@@ -851,11 +917,13 @@ def main(argv=None) -> int:
     parser.add_argument("--reference", type=Path, required=True)
     parser.add_argument("--trace", type=Path, required=True)
     parser.add_argument("--probe", type=Path, required=True)
+    parser.add_argument("--harness", type=Path)
     parser.add_argument("--report", type=Path)
     args = parser.parse_args(argv)
+    args.probe = Probe(args.probe, args.harness)
     try:
         result = run_all(args)
-    except (VerificationError, gen.GenerationError) as error:
+    except (VerificationError, gen.GenerationError, tables.AuditError) as error:
         print(f"verification failed: {error}", file=sys.stderr)
         return 1
     print(json.dumps(result, sort_keys=True))

@@ -17,6 +17,7 @@ enum class ErrorCode : uint8_t {
 
 enum class Tier : uint8_t { kIsa = 0, kFull = 1 };
 
+#if defined(XENDIZA_ZYDIS_DESCRIPTOR_AUDIT)
 struct Trace {
     uint16_t path_ordinal = 0;
     uint8_t match_count = 0;
@@ -24,6 +25,7 @@ struct Trace {
     uint16_t length = 0;
     bool resolved = false;
 };
+#endif
 
 namespace data {
 struct Selector { uint8_t node; uint8_t value; };
@@ -43,6 +45,13 @@ struct Rule {
     uint32_t validation;
 };
 struct Recipe { uint16_t instruction; uint16_t operands[3]; uint8_t isa; uint8_t operand_count; };
+struct Action {
+    uint64_t word;
+    uint32_t validation;
+    uint16_t alternate;
+    uint8_t modrm;
+    uint8_t tail[8];
+};
 struct Page {
     uint8_t mode;
     uint8_t family;
@@ -109,11 +118,18 @@ struct Decoded {
     uint8_t evex_mask, evex_z;
     uint8_t mandatory, prefix_group1;
     uint8_t has_osz, has_asz;
-    uint8_t vex_index, xop_index, emvex_index;
-    uint8_t vector_length, evex_b, mvex_e;
+    uint8_t vex_index, xop_index, emvex_index, pp;
+    uint8_t vector_length, evex_b, mvex_e, mvex_sss;
     uint8_t have_modrm_byte;
     uint8_t has_lock;
 };
+
+inline ParseStatus require_bytes(std::size_t size, std::size_t offset,
+                                  std::size_t width) noexcept {
+    if (offset + width > 15u) return kParseUndefined;
+    if (offset + width > size) return kParseInsufficient;
+    return kParseOk;
+}
 
 inline ParseStatus parse(const uint8_t* bytes, std::size_t size, uint8_t mode,
                          Decoded& d) noexcept {
@@ -124,6 +140,7 @@ inline ParseStatus parse(const uint8_t* bytes, std::size_t size, uint8_t mode,
     std::size_t index = 0;
     uint8_t rex = 0; bool have_rex = false;
     while (index < size) {
+        if (index >= 15u) return kParseUndefined;
         const uint8_t b = bytes[index];
         if (b == 0xF0) { d.has_lock = 1; }
         else if (b == 0xF2 || b == 0xF3) { d.prefix_group1 = 1; d.mandatory = b == 0xF3 ? 3 : 4; }
@@ -140,34 +157,38 @@ inline ParseStatus parse(const uint8_t* bytes, std::size_t size, uint8_t mode,
         ++index;
     }
     d.prefix_len = static_cast<uint8_t>(index);
+    if (index >= 15u) return kParseUndefined;
     if (index >= size) return kParseInsufficient;
     d.rex = have_rex ? rex : 0;
     const uint8_t first = bytes[index];
-    const uint8_t following = index + 1 < size ? bytes[index + 1] : 0;
+    const uint8_t following =
+        (index + 1 < size && index + 1 < 15u) ? bytes[index + 1] : 0;
     const bool no_extension_prefix =
         !have_rex && d.mandatory == 1 && d.prefix_group1 == 0 && !d.has_lock;
     const bool vector_candidate = ((following & 0xF0u) >= 0xC0u || mode == 64) && no_extension_prefix;
     if (first == 0xC4 || first == 0xC5) {
         if (!vector_candidate) { /* fall through below as legacy */ }
         else if (first == 0xC5) {
-            if (index + 2 > size) return kParseInsufficient;
+            const ParseStatus required = require_bytes(size, index + 1, 2);
+            if (required != kParseOk) return required;
             const uint8_t p1 = bytes[index + 1];
             const uint8_t mm = 1, pp = p1 & 3u;
             const uint8_t w = 0, length = (p1 >> 2) & 1u;
-            if (index + 2 >= size) return kParseInsufficient;
             d.encoding = kVex; d.map = mm; d.opcodes[0] = first; d.opcodes[1] = bytes[index + 2]; d.opcode_count = 2;
             d.prefix_len = 2; d.modrm_offset = static_cast<uint8_t>(index + 3);
             d.rex_w = w; d.rex_b = 0; d.vex_index = static_cast<uint8_t>(1 + (pp << 2) + 1);
             d.vec_r = 1u - ((p1 >> 7) & 1u);
             d.vvvv = static_cast<uint8_t>((~(p1 >> 3)) & 0xFu);
-            d.vector_length = length; return kParseOk;
+            d.pp = pp; d.vector_length = length; return kParseOk;
         } else {
-            if (index + 3 > size) return kParseInsufficient;
+            const ParseStatus required = require_bytes(size, index + 1, 2);
+            if (required != kParseOk) return required;
             const uint8_t p1 = bytes[index + 1], p2 = bytes[index + 2];
             const uint8_t mm = p1 & 0x1Fu, pp = p2 & 3u;
             if (mm > 3) return kParseUndefined;
+            const ParseStatus opcode_required = require_bytes(size, index + 3, 1);
+            if (opcode_required != kParseOk) return opcode_required;
             const uint8_t w = (p2 >> 7) & 1u, length = (p2 >> 2) & 1u;
-            if (index + 3 >= size) return kParseInsufficient;
             d.encoding = kVex; d.map = mm; d.opcodes[0] = first; d.opcodes[1] = bytes[index + 3]; d.opcode_count = 2;
             d.prefix_len = 3; d.modrm_offset = static_cast<uint8_t>(index + 4);
             d.rex_w = w; d.rex_b = 1 - ((p1 >> 5) & 1u);
@@ -175,10 +196,11 @@ inline ParseStatus parse(const uint8_t* bytes, std::size_t size, uint8_t mode,
             d.vec_x = 1u - ((p1 >> 6) & 1u);
             d.vvvv = static_cast<uint8_t>((~(p2 >> 3)) & 0xFu);
             d.vex_index = static_cast<uint8_t>(mm + (pp << 2) + 1);
-            d.vector_length = length; return kParseOk;
+            d.pp = pp; d.vector_length = length; return kParseOk;
         }
     } else if (first == 0x62 && vector_candidate) {
-        if (index + 4 > size) return kParseInsufficient;
+        const ParseStatus required = require_bytes(size, index + 1, 3);
+        if (required != kParseOk) return required;
         const uint8_t p1 = bytes[index + 1], p2 = bytes[index + 2], p3 = bytes[index + 3];
         const uint8_t pp = p2 & 3u, w = (p2 >> 7) & 1u;
         if ((p2 >> 2) & 1u) {
@@ -191,7 +213,8 @@ inline ParseStatus parse(const uint8_t* bytes, std::size_t size, uint8_t mode,
             if (z && aaa == 0) return kParseUndefined;
             if (mode == 32 && v2) return kParseUndefined;
             if (!b && length == 3) return kParseUndefined;
-            if (index + 4 >= size) return kParseInsufficient;
+            const ParseStatus opcode_required = require_bytes(size, index + 4, 1);
+            if (opcode_required != kParseOk) return opcode_required;
             d.encoding = kEvex; d.map = mm <= 3 ? mm : static_cast<uint8_t>(mm + 2);
             d.opcodes[0] = first; d.opcodes[1] = bytes[index + 4]; d.opcode_count = 2;
             d.prefix_len = 4; d.modrm_offset = static_cast<uint8_t>(index + 5);
@@ -203,10 +226,11 @@ inline ParseStatus parse(const uint8_t* bytes, std::size_t size, uint8_t mode,
             d.vec_v2 = 1u - ((p3 >> 3) & 1u);
             d.evex_mask = aaa; d.evex_z = z;
             d.emvex_index = static_cast<uint8_t>(mm + (pp << 3) + 1);
-            d.vector_length = length; d.evex_b = b; return kParseOk;
+            d.pp = pp; d.vector_length = length; d.evex_b = b; return kParseOk;
         }
         if (mode != 64 || (p1 & 0xFu) > 3) return kParseUndefined;
-        if (index + 4 >= size) return kParseInsufficient;
+        const ParseStatus opcode_required = require_bytes(size, index + 4, 1);
+        if (opcode_required != kParseOk) return opcode_required;
         const uint8_t mm = p1 & 0xFu;
         d.encoding = kMvex; d.map = mm; d.opcodes[0] = first; d.opcodes[1] = bytes[index + 4]; d.opcode_count = 2;
         d.prefix_len = 4; d.modrm_offset = static_cast<uint8_t>(index + 5);
@@ -219,14 +243,17 @@ inline ParseStatus parse(const uint8_t* bytes, std::size_t size, uint8_t mode,
         d.evex_mask = static_cast<uint8_t>(p3 & 7u);
         d.evex_z = 0;
         d.emvex_index = static_cast<uint8_t>(mm + (pp << 2) + 33);
-        d.vector_length = 2; d.mvex_e = (p3 >> 7) & 1u; return kParseOk;
+        d.mvex_sss = (p3 >> 4) & 7u;
+        d.pp = pp; d.vector_length = 2; d.mvex_e = (p3 >> 7) & 1u; return kParseOk;
     } else if (first == 0x8F && (following & 0x1Fu) >= 8) {
         if (!no_extension_prefix) return kParseUndefined;
-        if (index + 4 > size) return kParseInsufficient;
+        const ParseStatus required = require_bytes(size, index + 1, 2);
+        if (required != kParseOk) return required;
         const uint8_t p1 = bytes[index + 1], p2 = bytes[index + 2];
         const uint8_t mm = p1 & 0x1Fu, pp = p2 & 3u;
         if (mm < 8 || mm > 10) return kParseUndefined;
-        if (index + 3 >= size) return kParseInsufficient;
+        const ParseStatus opcode_required = require_bytes(size, index + 3, 1);
+        if (opcode_required != kParseOk) return opcode_required;
         d.encoding = kXop; d.map = static_cast<uint8_t>(mm - 4);
         d.opcodes[0] = first; d.opcodes[1] = bytes[index + 3]; d.opcode_count = 2;
         d.prefix_len = 3; d.modrm_offset = static_cast<uint8_t>(index + 4);
@@ -235,7 +262,7 @@ inline ParseStatus parse(const uint8_t* bytes, std::size_t size, uint8_t mode,
         d.vec_x = 1u - ((p1 >> 6) & 1u);
         d.vvvv = static_cast<uint8_t>((~(p2 >> 3)) & 0xFu);
         d.xop_index = static_cast<uint8_t>((mm - 8) + pp * 3 + 1);
-        d.vector_length = (p2 >> 2) & 1u; return kParseOk;
+        d.pp = pp; d.vector_length = (p2 >> 2) & 1u; return kParseOk;
     }
     const uint8_t rex_w = mode == 64 && have_rex ? ((rex >> 3) & 1u) : 0;
     const uint8_t rex_b = mode == 64 && have_rex ? (rex & 1u) : 0;
@@ -245,14 +272,16 @@ inline ParseStatus parse(const uint8_t* bytes, std::size_t size, uint8_t mode,
         d.vec_x = (rex >> 1) & 1u;
     }
     if (first == 0x0F) {
-        if (index + 1 >= size) return kParseInsufficient;
+        const ParseStatus required = require_bytes(size, index + 1, 1);
+        if (required != kParseOk) return required;
         const uint8_t second = bytes[index + 1];
         if (second == 0x0F) {
             d.encoding = k3DNow; d.map = 9; d.opcodes[0] = 0x0F; d.opcodes[1] = 0x0F;
             d.opcode_count = 2; d.modrm_offset = static_cast<uint8_t>(index + 2); return kParseOk;
         }
         if (second == 0x38 || second == 0x3A) {
-            if (index + 2 >= size) return kParseInsufficient;
+            const ParseStatus opcode_required = require_bytes(size, index + 2, 1);
+            if (opcode_required != kParseOk) return opcode_required;
             d.encoding = kLegacy; d.map = second == 0x38 ? 2 : 3;
             d.opcodes[0] = 0x0F; d.opcodes[1] = second; d.opcodes[2] = bytes[index + 2];
             d.opcode_count = 3; d.modrm_offset = static_cast<uint8_t>(index + 3); return kParseOk;
@@ -264,9 +293,10 @@ inline ParseStatus parse(const uint8_t* bytes, std::size_t size, uint8_t mode,
     d.modrm_offset = static_cast<uint8_t>(index + 1); return kParseOk;
 }
 
+#if defined(XENDIZA_ZYDIS_DESCRIPTOR_AUDIT)
 inline bool need(const uint8_t* bytes, std::size_t size, std::size_t offset,
                  std::size_t width, uint64_t& result) noexcept {
-    if (offset + width > size) return false;
+    if (offset + width > 15u || offset + width > size) return false;
     result = 0;
     for (std::size_t i = 0; i < width; ++i) result |= uint64_t(bytes[offset + i]) << (8 * i);
     return true;
@@ -346,7 +376,8 @@ inline int selector_value(const Decoded& d, uint8_t node, const data::Rule& rule
 }
 
 inline bool selectors_match(const Decoded& d, const data::Rule& rule,
-                            bool fallback_pass) noexcept {
+                            bool fallback_pass, bool& missing_modrm) noexcept {
+    bool missing = false;
     for (uint8_t i = 0; i < rule.selector_count; ++i) {
         const data::Selector& s = data::kSelectors[rule.selector_offset + i];
         const bool fallback = (s.node == 3 || s.node == 23 || s.node == 24) && s.value == 0;
@@ -354,11 +385,18 @@ inline bool selectors_match(const Decoded& d, const data::Rule& rule,
             if (!fallback_pass) continue;
             continue; // zero selects the fallback branch; it is not a byte value
         }
-        if (selector_value(d, s.node, rule) != static_cast<int>(s.value)) return false;
+        const int value = selector_value(d, s.node, rule);
+        if (value == -1 && !d.have_modrm_byte && s.node >= 14 && s.node <= 16) {
+            missing = true;
+            continue;
+        }
+        if (value != static_cast<int>(s.value)) return false;
     }
-    return true;
+    missing_modrm = missing;
+    return !missing;
 }
 
+#endif
 inline uint8_t mask_register(uint8_t cls, bool reg_field, bool mode64) noexcept {
     if (!mode64) return 0xFFu;
     switch (cls) {
@@ -387,8 +425,7 @@ inline uint8_t available_registers(uint8_t cls, uint8_t mode) noexcept {
 }
 
 inline bool valid_registers(const uint8_t* bytes, std::size_t size,
-                            const Decoded& d, const data::Rule& rule) noexcept {
-    const uint32_t validation = rule.validation;
+                            const Decoded& d, uint32_t validation) noexcept {
     const uint8_t reg_class = validation & 7u;
     const uint8_t rm_class = (validation >> 3) & 7u;
     const uint8_t nd_class = (validation >> 6) & 7u;
@@ -417,21 +454,24 @@ inline bool valid_registers(const uint8_t* bytes, std::size_t size,
         1, 0, 1, 1, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0};
     if (reg_class == 5 && !control_lookup[reg_id]) return false;
     if (is_reg_form && rm_class == 5 && !control_lookup[rm_id]) return false;
-    if ((rule.validation & (1u << 12)) != 0 && reg_id == 1u) return false;
+    if ((validation & (1u << 12)) != 0 && reg_id == 1u) return false;
+    if ((validation & (1u << 18)) && reg_id >= 8) return false;
+    if (validation & (1u << (19 + d.mvex_sss))) return false;
 
-    const bool gather = (rule.validation & (1u << 9)) != 0;
-    const bool no_source_dest = (rule.validation & (1u << 10)) != 0;
-    const bool no_source_source = (rule.validation & (1u << 11)) != 0;
+    const bool gather = (validation & (1u << 9)) != 0;
+    const bool no_source_dest = (validation & (1u << 10)) != 0;
+    const bool no_source_source = (validation & (1u << 11)) != 0;
     // V' extends either the NDS/NDD source or the VSIB index.
     const bool has_nd = (validation & (1u << 13)) != 0;
     const bool has_vsib = (validation & (1u << 14)) != 0;
     if (!has_nd && (d.vvvv != 0 || (!has_vsib && d.vec_v2 != 0))) return false;
-    const uint8_t mask_policy = (rule.validation >> 15) & 3u;
+    const uint8_t mask_policy = (validation >> 15) & 3u;
     if (mask_policy == 1u && d.evex_mask == 0) return false;
     if (mask_policy == 2u && d.evex_mask != 0) return false;
-    if (d.evex_z && (rule.validation & (1u << 17)) == 0) return false;
+    if (d.evex_z && (validation & (1u << 17)) == 0) return false;
     if (gather) {
-        if (d.modrm_offset + 1 >= size) return false;
+        const std::size_t sib_offset = d.modrm_offset + 1;
+        if (sib_offset >= size || sib_offset >= 15u) return false;
         const uint8_t sib = bytes[d.modrm_offset + 1];
         uint8_t index_id = static_cast<uint8_t>((sib >> 3) & 7u);
         if (mode64) {
@@ -459,11 +499,13 @@ inline bool valid_registers(const uint8_t* bytes, std::size_t size,
     return true;
 }
 
+#if defined(XENDIZA_ZYDIS_DESCRIPTOR_AUDIT)
 inline int optional_length(const uint8_t* bytes, std::size_t size, const Decoded& d,
                            const data::Layout& layout, uint8_t& consumed, uint8_t& suffix) noexcept {
     consumed = 0;
     if (!(layout.flags & 1u)) { suffix = d.modrm_offset; return 1; }
     std::size_t start = d.modrm_offset;
+    if (start >= 15u) return -1;
     if (start >= size) return 2;
     uint8_t modrm = bytes[start];
     consumed = 1;
@@ -485,6 +527,7 @@ inline int optional_length(const uint8_t* bytes, std::size_t size, const Decoded
         else if (mod == 1) displacement = 1;
         else if (mod == 2) displacement = 4;
         if (rm == 4) {
+            if (start + consumed >= 15u) return -1;
             if (start + consumed >= size) return 2;
             const uint8_t sib = bytes[start + consumed];
             consumed += 1;
@@ -511,57 +554,23 @@ inline unsigned immediate_size(const Decoded& d, const data::Layout& layout,
     return bits / 8;
 }
 
-inline int page_compare(uint8_t mode, uint8_t family, uint8_t map, const uint8_t* opcodes,
-                        uint8_t count, const data::Page& page) noexcept {
-    if (mode != page.mode) return mode < page.mode ? -1 : 1;
-    if (family != page.family) return family < page.family ? -1 : 1;
-    if (map != page.map) return map < page.map ? -1 : 1;
-    if (count != page.opcode_count) return count < page.opcode_count ? -1 : 1;
-    for (uint8_t i = 0; i < count; ++i) {
-        if (opcodes[i] != page.opcode[i]) return opcodes[i] < page.opcode[i] ? -1 : 1;
-    }
-    return 0;
+#endif
+
+inline unsigned find_page(const Decoded& d) noexcept {
+    // parse() has already identified map escapes and leaves the 3DNow!
+    // suffix for the final lookup. Only VEX has two leads for the same map.
+    const unsigned family = d.encoding == kVex && d.opcodes[0] == 0xC5
+        ? data::kFamilies : d.encoding;
+    const unsigned row = d.mode == 64 ? data::kFamilies + 1 : 0;
+    const unsigned bank = data::kBanks[(row + family) * data::kMaps + d.map];
+    const unsigned index = data::kIndices[bank * 256 + d.opcodes[d.opcode_count - 1]];
+    return index;
 }
 
-inline const data::Page* find_page(const Decoded& d, uint8_t page_family,
-                                   uint8_t page_map, uint8_t page_opcode_count,
-                                   const uint8_t* page_opcodes) noexcept {
-    std::size_t lo = 0, hi = data::kPageCount;
-    while (lo < hi) {
-        const std::size_t mid = (lo + hi) / 2;
-        const int cmp = page_compare(d.mode, page_family, page_map,
-                                     page_opcodes, page_opcode_count, data::kPages[mid]);
-        if (cmp < 0) hi = mid; else if (cmp > 0) lo = mid + 1;
-        else return &data::kPages[mid];
-    }
-    return nullptr;
-}
-
-inline uint64_t resolve_impl(const uint8_t* bytes, std::size_t size, uint8_t mode,
-                             Trace* trace) noexcept {
-    if (trace) *trace = Trace{};
-    if (mode != 32 && mode != 64) return error_word(ErrorCode::kUnsupportedProfile);
-    if (size == 0) return error_word(ErrorCode::kInsufficientBuffer);
-    // Bound prefix scanning and every offset before narrowing to uint8_t.
-    if (size > 15) size = 15;
-    Decoded d;
-    const ParseStatus parsed = parse(bytes, size, mode, d);
-    if (parsed == kParseInsufficient) {
-        return error_word(ErrorCode::kInsufficientBuffer);
-    }
-    if (parsed != kParseOk) return error_word(ErrorCode::kUndefinedInstruction);
-    if (d.modrm_offset < size) { d.modrm = bytes[d.modrm_offset]; d.have_modrm_byte = 1; }
-    uint8_t page_family = d.encoding;
-    uint8_t page_map = d.map;
-    uint8_t page_opcodes[3] = {0, 0, 0};
-    uint8_t page_count = d.opcode_count;
-    if (d.encoding == k3DNow) {
-        page_opcodes[0] = 0x0F; page_opcodes[1] = 0x0F; page_count = 2;
-    } else {
-        for (uint8_t i = 0; i < d.opcode_count && i < 3; ++i) page_opcodes[i] = d.opcodes[i];
-    }
-    const data::Page* page = find_page(d, page_family, page_map, page_count, page_opcodes);
-    if (!page) return error_word(ErrorCode::kUndefinedInstruction);
+#if defined(XENDIZA_ZYDIS_DESCRIPTOR_AUDIT)
+inline uint64_t audit_rules(const uint8_t* bytes, std::size_t size, const Decoded& d,
+                            const data::Page* page, Trace* trace) noexcept {
+    bool need_more = false;
     for (uint8_t pass = 0; pass < 2; ++pass) {
         uint8_t matches = 0;
         bool conflict = false;
@@ -574,7 +583,11 @@ inline uint64_t resolve_impl(const uint8_t* bytes, std::size_t size, uint8_t mod
             const data::Rule& rule = data::kRules[ordinal];
             const bool is_fallback = (rule.flags & 1u) != 0;
             if (is_fallback != (pass == 1)) continue;
-            if (!selectors_match(d, rule, pass == 1)) continue;
+            bool missing_modrm = false;
+            if (!selectors_match(d, rule, pass == 1, missing_modrm)) {
+                if (missing_modrm && d.modrm_offset < 15u) need_more = true;
+                continue;
+            }
             if (d.mode == 32 && (rule.flags & 4u) != 0) continue;
             if ((d.encoding == kLegacy || d.encoding == k3DNow)
                     && d.has_lock && (rule.flags & 2u) == 0) continue;
@@ -584,20 +597,29 @@ inline uint64_t resolve_impl(const uint8_t* bytes, std::size_t size, uint8_t mod
             const int optional = optional_length(
                 bytes, size, d, layout, consumed, suffix);
             if (optional == 0) continue;
+            if (optional == -1) continue;
             if (optional == 2) {
-                return error_word(ErrorCode::kInsufficientBuffer);
+                need_more = true;
+                continue;
             }
             unsigned total = static_cast<unsigned>(suffix) + displacement_size(d, layout);
             if (layout.flags & 8u) total += immediate_size(d, layout, rule, 0);
             if (layout.flags & 16u) total += immediate_size(d, layout, rule, 1);
+            if (total > 15u) continue;
             if (d.encoding == k3DNow) {
-                if (total >= size) continue;
+                if (total >= 15u) continue;
+                if (total >= size) {
+                    need_more = true;
+                    continue;
+                }
                 if (bytes[total] != rule.suffix) continue;
                 total += 1;
             }
-            if (total > 15u) continue;
-            if (total > size) return error_word(ErrorCode::kInsufficientBuffer);
-            if (!valid_registers(bytes, size, d, rule)) continue;
+            if (total > size) {
+                need_more = true;
+                continue;
+            }
+            if (!valid_registers(bytes, size, d, rule.validation)) continue;
             ++matches;
             const bool full = (leaf.payload & 0x8000u) != 0;
             const uint16_t rule_isa = full
@@ -616,11 +638,14 @@ inline uint64_t resolve_impl(const uint8_t* bytes, std::size_t size, uint8_t mod
         }
         if (matches > 0) {
             if (conflict) {
+#if defined(XENDIZA_ZYDIS_DESCRIPTOR_AUDIT)
                 // Error results keep the diagnostic trace empty; callers use
                 // Trace only to describe a successfully resolved instruction.
                 if (trace) *trace = Trace{};
+#endif
                 return error_word(ErrorCode::kUndefinedInstruction);
             }
+#if defined(XENDIZA_ZYDIS_DESCRIPTOR_AUDIT)
             if (trace) {
                 trace->path_ordinal = chosen;
                 trace->match_count = matches;
@@ -628,6 +653,7 @@ inline uint64_t resolve_impl(const uint8_t* bytes, std::size_t size, uint8_t mod
                 trace->length = chosen_length;
                 trace->resolved = true;
             }
+#endif
             const data::Rule& rule = data::kRules[chosen];
             const data::Leaf& leaf = data::kLeaves[rule.leaf];
             if ((leaf.payload & 0x8000u) != 0) {
@@ -643,18 +669,164 @@ inline uint64_t resolve_impl(const uint8_t* bytes, std::size_t size, uint8_t mod
             return uint64_t(chosen_length) | (uint64_t(leaf.payload) << 8);
         }
     }
+    if (need_more) return error_word(ErrorCode::kInsufficientBuffer);
     return error_word(ErrorCode::kUndefinedInstruction);
+}
+#endif
+
+inline uint64_t finish(const uint8_t* bytes, std::size_t size, const Decoded& d,
+                       const data::Action& action) noexcept {
+    constexpr auto invalid = error_word(ErrorCode::kUndefinedInstruction);
+    constexpr auto truncated = error_word(ErrorCode::kInsufficientBuffer);
+    unsigned total = d.modrm_offset;
+    if (action.modrm & 1u) {
+        if (total >= 15) return invalid;
+        if (!d.have_modrm_byte) return truncated;
+        ++total;
+        if (!(action.modrm & 2u)) {
+            const unsigned address = data::kAddress[
+                (d.mode == 32 && d.has_asz ? 256 : 0) + d.modrm];
+            if (address & 0x30u) {
+                if (total >= 15) return invalid;
+                if (total >= size) return truncated;
+                if ((address & 0x10u) && (bytes[total] & 7u) == 5) total += 4;
+            }
+            total += address & 15u;
+        }
+    }
+    total += action.tail[d.has_asz | (d.has_osz << 1) | (d.rex_w << 2)];
+    if (total > 15) return invalid;
+    if (d.encoding == k3DNow) {
+        if (total == 15) return invalid;
+        if (total >= size) return truncated;
+        if (!data::kSuffixes[bytes[total++]]) return invalid;
+    }
+    if (total > size) return truncated;
+    if (!valid_registers(bytes, size, d, action.validation)) return invalid;
+    return action.word | total;
+}
+
+inline uint64_t lookup(const uint8_t* bytes, std::size_t size, const Decoded& d,
+                       unsigned page) noexcept {
+    // Same order as _compile_dispatch.fields. Each node is a key number
+    // followed by a dense row of child indices. Shared subtrees are interned.
+    const unsigned m = d.modrm;
+    const unsigned keys[] = {
+        d.pp, d.mandatory, d.prefix_group1, d.rex_w, d.rex_b,
+        d.mode == 64 && d.rex_w ? 2u : 1u - d.has_osz,
+        (d.mode == 64 ? 2u : 1u) - d.has_asz,
+        d.vector_length, d.evex_b, d.mvex_e,
+        d.have_modrm_byte ? unsigned(m < 0xC0) : 2u,
+        d.have_modrm_byte ? (m >> 3) & 7u : 8u,
+        d.have_modrm_byte ? m & 7u : 8u, d.has_lock,
+    };
+    unsigned index = data::kRoots[page - 1];
+    while (index >= data::kBranch) {
+        const auto* row = data::kEdges + (index - data::kBranch);
+        index = row[1 + keys[row[0]]];
+    }
+    if (index < 2) {
+        return error_word(index && d.modrm_offset < 15
+            ? ErrorCode::kInsufficientBuffer : ErrorCode::kUndefinedInstruction);
+    }
+    const auto& action = data::kActions[index];
+    const auto result = finish(bytes, size, d, action);
+    if (length(result) || !action.alternate) return result;
+    // A mandatory-prefix fallback can still succeed after a failed primary.
+    const auto other = finish(bytes, size, d, data::kActions[action.alternate]);
+    return length(other) || result != error_word(ErrorCode::kInsufficientBuffer)
+        ? other : result;
+}
+
+inline uint64_t resolve_impl(const uint8_t* bytes, std::size_t size, uint8_t mode
+#if defined(XENDIZA_ZYDIS_DESCRIPTOR_AUDIT)
+                             , Trace* trace
+#endif
+                             ) noexcept {
+#if defined(XENDIZA_ZYDIS_DESCRIPTOR_AUDIT)
+    if (trace) *trace = Trace{};
+#endif
+    if (mode != 32 && mode != 64) return error_word(ErrorCode::kUnsupportedProfile);
+    if (size == 0) return error_word(ErrorCode::kInsufficientBuffer);
+    Decoded d;
+    const ParseStatus parsed = parse(bytes, size, mode, d);
+    if (parsed == kParseInsufficient) return error_word(ErrorCode::kInsufficientBuffer);
+    if (parsed != kParseOk) return error_word(ErrorCode::kUndefinedInstruction);
+    if (d.modrm_offset < size && d.modrm_offset < 15u) {
+        d.modrm = bytes[d.modrm_offset];
+        d.have_modrm_byte = 1;
+    }
+    const unsigned page = find_page(d);
+    if (!page) return error_word(ErrorCode::kUndefinedInstruction);
+#if defined(XENDIZA_ZYDIS_DESCRIPTOR_AUDIT)
+    if (trace) return audit_rules(bytes, size, d, &data::kPages[page - 1], trace);
+#endif
+    return lookup(bytes, size, d, page);
+}
+
+// Zero requests the full dispatch table, including its error terminals.
+inline uint64_t try_legacy(const uint8_t* bytes, std::size_t size, uint8_t mode) noexcept {
+    if (!size || (mode != 32 && mode != 64)) return 0;
+    unsigned row = mode == 64 ? 2 : 0;
+    unsigned opcode = bytes[0];
+    unsigned pos = 1;
+    if (mode == 64 && (opcode & 0xF0u) == 0x40u) {
+        if (pos >= size) return 0;
+        row += ((opcode >> 2) & 2u) + (opcode & 1u);
+        opcode = bytes[pos++];
+    } else if (opcode == 0x66) {
+        if (pos >= size) return 0;
+        row = mode == 64 ? 6 : 1;
+        opcode = bytes[pos++];
+    }
+    const unsigned prefix = pos - 1;
+    if (opcode == 0x0F) {
+        if (pos >= size) return 0;
+        opcode = 256u + bytes[pos++];
+    }
+    uint64_t word = data::kLegacy[row * 512 + opcode];
+    if (word & 0x80u) {
+        if (pos >= size) return 0;
+        const unsigned m = bytes[pos];
+        word = data::kVariants[(word >> 8) + ((m >> 3) & 7u) + (m >= 0xC0 ? 8 : 0)];
+    }
+    if (!word) return 0;
+    unsigned extra = prefix;
+    if (word & 0x10u) {
+        if (pos >= size) return 0;
+        word -= 0x10u;
+        const unsigned address = data::kAddress[bytes[pos]];
+        extra += address & 15u;
+        if (address & 0x10u) {
+            if (++pos >= size) return 0;
+            if ((bytes[pos] & 7u) == 5) extra += 4;
+        }
+    }
+    return length(word) + extra <= size ? word + extra : 0;
 }
 } // namespace detail
 
+#if defined(XENDIZA_ZYDIS_DESCRIPTOR_AUDIT)
 inline uint64_t resolve(const uint8_t* bytes, std::size_t size, uint8_t mode,
                         Trace* trace = nullptr) noexcept {
+    if (!trace) {
+        if (auto word = detail::try_legacy(bytes, size, mode)) return word;
+    }
     return detail::resolve_impl(bytes, size, mode, trace);
 }
 inline uint64_t resolve(std::span<const uint8_t> bytes, uint8_t mode,
                         Trace* trace = nullptr) noexcept {
-    return detail::resolve_impl(bytes.data(), bytes.size(), mode, trace);
+    return resolve(bytes.data(), bytes.size(), mode, trace);
 }
+#else
+inline uint64_t resolve(const uint8_t* bytes, std::size_t size, uint8_t mode) noexcept {
+    if (auto word = detail::try_legacy(bytes, size, mode)) return word;
+    return detail::resolve_impl(bytes, size, mode);
+}
+inline uint64_t resolve(std::span<const uint8_t> bytes, uint8_t mode) noexcept {
+    return resolve(bytes.data(), bytes.size(), mode);
+}
+#endif
 } // namespace xendiza::zydis_descriptor
 
 #endif // XENDIZA_GENERATED_ZYDIS_DESCRIPTOR_RESOLVER_HPP

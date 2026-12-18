@@ -207,12 +207,13 @@ inline void AccumulateXendizaChecksum(const xendiza::DecodedInstruction& di, uin
 {
     checksum += di.length();
     if constexpr (FullMetadata) {
-        checksum += static_cast<uint16_t>(di.opcode());
-        checksum += di.operand_count();
-        // Consume all five packed operand slots through the public accessor so
-        // the full-metadata row charges only the result-token extraction cost.
-        for (uint8_t i = 0; i < 5; ++i) {
-            checksum += static_cast<uint16_t>(di.operand(i));
+        checksum += static_cast<uint8_t>(di.isa());
+        if (di.is_full()) {
+            checksum += static_cast<uint16_t>(di.opcode());
+            checksum += di.operand_count();
+            for (uint8_t i = 0; i < di.operand_count(); ++i) {
+                checksum += static_cast<uint16_t>(di.operand(i));
+            }
         }
     }
 }

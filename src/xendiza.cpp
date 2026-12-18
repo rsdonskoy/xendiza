@@ -1,34 +1,30 @@
-#include <xendiza/xendiza_c.h>
+#include "descriptor_adapter.hpp"
+
 #include <xendiza/xendiza.hpp>
+#include <xendiza/xendiza_c.h>
 
-namespace {
+namespace xendiza::detail {
 
-auto MakeErrorResult(const xendiza::ErrorCode errcode) noexcept -> xendiza_decoded_instruction_t
+auto X86Traits::Disasm(gsl::span<const uint8_t> buffer) noexcept -> DecodedInstruction
 {
-	xendiza_decoded_instruction_t result{};
-	result.value = static_cast<uint64_t>(static_cast<uint8_t>(errcode))
-		<< xendiza::kDecodedOpcodeShift;
-	return result;
+    return decode_descriptor(buffer.data(), buffer.size(), 32);
 }
 
-} // namespace
-
-extern "C" auto xendiza_disasm64(const uint8_t* buffer, const size_t size) -> xendiza_decoded_instruction_t
+auto X64Traits::Disasm(gsl::span<const uint8_t> buffer) noexcept -> DecodedInstruction
 {
-	if (buffer == nullptr && size != 0) {
-		return MakeErrorResult(xendiza::ErrorCode::INSUFFICIENT_BUFFER);
-	}
-
-	const auto span = gsl::span(buffer, size);
-	return { xendiza::Disasm<64>(span).value };
+    return decode_descriptor(buffer.data(), buffer.size(), 64);
 }
 
-extern "C" auto xendiza_disasm32(const uint8_t* buffer, const size_t size) -> xendiza_decoded_instruction_t
-{
-	if (buffer == nullptr && size != 0) {
-		return MakeErrorResult(xendiza::ErrorCode::INSUFFICIENT_BUFFER);
-	}
+} // namespace xendiza::detail
 
-	const auto span = gsl::span(buffer, size);
-	return { xendiza::Disasm<32>(span).value };
+extern "C" xendiza_decoded_instruction_t xendiza_disasm64(const uint8_t* buffer, size_t size)
+{
+    return xendiza_decoded_instruction_t{
+        xendiza::detail::decode_descriptor(buffer, size, 64).value};
+}
+
+extern "C" xendiza_decoded_instruction_t xendiza_disasm32(const uint8_t* buffer, size_t size)
+{
+    return xendiza_decoded_instruction_t{
+        xendiza::detail::decode_descriptor(buffer, size, 32).value};
 }
