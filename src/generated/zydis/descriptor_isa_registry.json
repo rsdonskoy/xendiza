@@ -1,0 +1,791 @@
+{
+  "schema": 1,
+  "namespace": "isa",
+  "reserved": 0,
+  "assignments": [
+    {
+      "name": "ADOX_ADCX",
+      "id": 1
+    },
+    {
+      "name": "AES",
+      "id": 2
+    },
+    {
+      "name": "AMD",
+      "id": 3
+    },
+    {
+      "name": "AMD3DNOW",
+      "id": 4
+    },
+    {
+      "name": "AMD_INVLPGB",
+      "id": 5
+    },
+    {
+      "name": "AMX_BF16",
+      "id": 6
+    },
+    {
+      "name": "AMX_FP16",
+      "id": 7
+    },
+    {
+      "name": "AMX_INT8",
+      "id": 8
+    },
+    {
+      "name": "AMX_TILE",
+      "id": 9
+    },
+    {
+      "name": "AVX",
+      "id": 10
+    },
+    {
+      "name": "AVX2",
+      "id": 11
+    },
+    {
+      "name": "AVX2GATHER",
+      "id": 12
+    },
+    {
+      "name": "AVX512BW_128",
+      "id": 13
+    },
+    {
+      "name": "AVX512BW_128N",
+      "id": 14
+    },
+    {
+      "name": "AVX512BW_256",
+      "id": 15
+    },
+    {
+      "name": "AVX512BW_512",
+      "id": 16
+    },
+    {
+      "name": "AVX512BW_KOP",
+      "id": 17
+    },
+    {
+      "name": "AVX512CD_128",
+      "id": 18
+    },
+    {
+      "name": "AVX512CD_256",
+      "id": 19
+    },
+    {
+      "name": "AVX512CD_512",
+      "id": 20
+    },
+    {
+      "name": "AVX512DQ_128",
+      "id": 21
+    },
+    {
+      "name": "AVX512DQ_128N",
+      "id": 22
+    },
+    {
+      "name": "AVX512DQ_256",
+      "id": 23
+    },
+    {
+      "name": "AVX512DQ_512",
+      "id": 24
+    },
+    {
+      "name": "AVX512DQ_KOP",
+      "id": 25
+    },
+    {
+      "name": "AVX512DQ_SCALAR",
+      "id": 26
+    },
+    {
+      "name": "AVX512ER_512",
+      "id": 27
+    },
+    {
+      "name": "AVX512ER_SCALAR",
+      "id": 28
+    },
+    {
+      "name": "AVX512F_128",
+      "id": 29
+    },
+    {
+      "name": "AVX512F_128N",
+      "id": 30
+    },
+    {
+      "name": "AVX512F_256",
+      "id": 31
+    },
+    {
+      "name": "AVX512F_512",
+      "id": 32
+    },
+    {
+      "name": "AVX512F_KOP",
+      "id": 33
+    },
+    {
+      "name": "AVX512F_SCALAR",
+      "id": 34
+    },
+    {
+      "name": "AVX512PF_512",
+      "id": 35
+    },
+    {
+      "name": "AVX512_4FMAPS_512",
+      "id": 36
+    },
+    {
+      "name": "AVX512_4FMAPS_SCALAR",
+      "id": 37
+    },
+    {
+      "name": "AVX512_4VNNIW_512",
+      "id": 38
+    },
+    {
+      "name": "AVX512_BF16_128",
+      "id": 39
+    },
+    {
+      "name": "AVX512_BF16_256",
+      "id": 40
+    },
+    {
+      "name": "AVX512_BF16_512",
+      "id": 41
+    },
+    {
+      "name": "AVX512_BITALG_128",
+      "id": 42
+    },
+    {
+      "name": "AVX512_BITALG_256",
+      "id": 43
+    },
+    {
+      "name": "AVX512_BITALG_512",
+      "id": 44
+    },
+    {
+      "name": "AVX512_FP16_128",
+      "id": 45
+    },
+    {
+      "name": "AVX512_FP16_128N",
+      "id": 46
+    },
+    {
+      "name": "AVX512_FP16_256",
+      "id": 47
+    },
+    {
+      "name": "AVX512_FP16_512",
+      "id": 48
+    },
+    {
+      "name": "AVX512_FP16_SCALAR",
+      "id": 49
+    },
+    {
+      "name": "AVX512_GFNI_128",
+      "id": 50
+    },
+    {
+      "name": "AVX512_GFNI_256",
+      "id": 51
+    },
+    {
+      "name": "AVX512_GFNI_512",
+      "id": 52
+    },
+    {
+      "name": "AVX512_IFMA_128",
+      "id": 53
+    },
+    {
+      "name": "AVX512_IFMA_256",
+      "id": 54
+    },
+    {
+      "name": "AVX512_IFMA_512",
+      "id": 55
+    },
+    {
+      "name": "AVX512_VAES_128",
+      "id": 56
+    },
+    {
+      "name": "AVX512_VAES_256",
+      "id": 57
+    },
+    {
+      "name": "AVX512_VAES_512",
+      "id": 58
+    },
+    {
+      "name": "AVX512_VBMI2_128",
+      "id": 59
+    },
+    {
+      "name": "AVX512_VBMI2_256",
+      "id": 60
+    },
+    {
+      "name": "AVX512_VBMI2_512",
+      "id": 61
+    },
+    {
+      "name": "AVX512_VBMI_128",
+      "id": 62
+    },
+    {
+      "name": "AVX512_VBMI_256",
+      "id": 63
+    },
+    {
+      "name": "AVX512_VBMI_512",
+      "id": 64
+    },
+    {
+      "name": "AVX512_VNNI_128",
+      "id": 65
+    },
+    {
+      "name": "AVX512_VNNI_256",
+      "id": 66
+    },
+    {
+      "name": "AVX512_VNNI_512",
+      "id": 67
+    },
+    {
+      "name": "AVX512_VP2INTERSECT_128",
+      "id": 68
+    },
+    {
+      "name": "AVX512_VP2INTERSECT_256",
+      "id": 69
+    },
+    {
+      "name": "AVX512_VP2INTERSECT_512",
+      "id": 70
+    },
+    {
+      "name": "AVX512_VPCLMULQDQ_128",
+      "id": 71
+    },
+    {
+      "name": "AVX512_VPCLMULQDQ_256",
+      "id": 72
+    },
+    {
+      "name": "AVX512_VPCLMULQDQ_512",
+      "id": 73
+    },
+    {
+      "name": "AVX512_VPOPCNTDQ_128",
+      "id": 74
+    },
+    {
+      "name": "AVX512_VPOPCNTDQ_256",
+      "id": 75
+    },
+    {
+      "name": "AVX512_VPOPCNTDQ_512",
+      "id": 76
+    },
+    {
+      "name": "AVXAES",
+      "id": 77
+    },
+    {
+      "name": "AVX_GFNI",
+      "id": 78
+    },
+    {
+      "name": "AVX_IFMA",
+      "id": 79
+    },
+    {
+      "name": "AVX_NE_CONVERT",
+      "id": 80
+    },
+    {
+      "name": "AVX_VNNI",
+      "id": 81
+    },
+    {
+      "name": "AVX_VNNI_INT16",
+      "id": 82
+    },
+    {
+      "name": "AVX_VNNI_INT8",
+      "id": 83
+    },
+    {
+      "name": "BMI1",
+      "id": 84
+    },
+    {
+      "name": "BMI2",
+      "id": 85
+    },
+    {
+      "name": "CET",
+      "id": 86
+    },
+    {
+      "name": "CLDEMOTE",
+      "id": 87
+    },
+    {
+      "name": "CLFLUSHOPT",
+      "id": 88
+    },
+    {
+      "name": "CLFSH",
+      "id": 89
+    },
+    {
+      "name": "CLWB",
+      "id": 90
+    },
+    {
+      "name": "CLZERO",
+      "id": 91
+    },
+    {
+      "name": "CMOV",
+      "id": 92
+    },
+    {
+      "name": "CMPXCHG16B",
+      "id": 93
+    },
+    {
+      "name": "ENQCMD",
+      "id": 94
+    },
+    {
+      "name": "F16C",
+      "id": 95
+    },
+    {
+      "name": "FAT_NOP",
+      "id": 96
+    },
+    {
+      "name": "FCMOV",
+      "id": 97
+    },
+    {
+      "name": "FCOMI",
+      "id": 98
+    },
+    {
+      "name": "FMA",
+      "id": 99
+    },
+    {
+      "name": "FMA4",
+      "id": 100
+    },
+    {
+      "name": "FXSAVE",
+      "id": 101
+    },
+    {
+      "name": "FXSAVE64",
+      "id": 102
+    },
+    {
+      "name": "GFNI",
+      "id": 103
+    },
+    {
+      "name": "HRESET",
+      "id": 104
+    },
+    {
+      "name": "I186",
+      "id": 105
+    },
+    {
+      "name": "I286PROTECTED",
+      "id": 106
+    },
+    {
+      "name": "I286REAL",
+      "id": 107
+    },
+    {
+      "name": "I386",
+      "id": 108
+    },
+    {
+      "name": "I486",
+      "id": 109
+    },
+    {
+      "name": "I486REAL",
+      "id": 110
+    },
+    {
+      "name": "I86",
+      "id": 111
+    },
+    {
+      "name": "ICACHE_PREFETCH",
+      "id": 112
+    },
+    {
+      "name": "INVPCID",
+      "id": 113
+    },
+    {
+      "name": "KEYLOCKER",
+      "id": 114
+    },
+    {
+      "name": "KEYLOCKER_WIDE",
+      "id": 115
+    },
+    {
+      "name": "KNCE",
+      "id": 116
+    },
+    {
+      "name": "KNCJKBR",
+      "id": 117
+    },
+    {
+      "name": "KNCSTREAM",
+      "id": 118
+    },
+    {
+      "name": "KNCV",
+      "id": 119
+    },
+    {
+      "name": "KNC_PF_HINT",
+      "id": 120
+    },
+    {
+      "name": "LAHF",
+      "id": 121
+    },
+    {
+      "name": "LONGMODE",
+      "id": 122
+    },
+    {
+      "name": "LWP",
+      "id": 123
+    },
+    {
+      "name": "LZCNT",
+      "id": 124
+    },
+    {
+      "name": "MCOMMIT",
+      "id": 125
+    },
+    {
+      "name": "MONITOR",
+      "id": 126
+    },
+    {
+      "name": "MONITORX",
+      "id": 127
+    },
+    {
+      "name": "MOVBE",
+      "id": 128
+    },
+    {
+      "name": "MOVDIR",
+      "id": 129
+    },
+    {
+      "name": "MPX",
+      "id": 130
+    },
+    {
+      "name": "MSRLIST",
+      "id": 131
+    },
+    {
+      "name": "PADLOCK_ACE",
+      "id": 132
+    },
+    {
+      "name": "PADLOCK_PHE",
+      "id": 133
+    },
+    {
+      "name": "PADLOCK_PMM",
+      "id": 134
+    },
+    {
+      "name": "PADLOCK_RNG",
+      "id": 135
+    },
+    {
+      "name": "PAUSE",
+      "id": 136
+    },
+    {
+      "name": "PBNDKB",
+      "id": 137
+    },
+    {
+      "name": "PCLMULQDQ",
+      "id": 138
+    },
+    {
+      "name": "PCOMMIT",
+      "id": 139
+    },
+    {
+      "name": "PCONFIG",
+      "id": 140
+    },
+    {
+      "name": "PENTIUMMMX",
+      "id": 141
+    },
+    {
+      "name": "PENTIUMREAL",
+      "id": 142
+    },
+    {
+      "name": "PKU",
+      "id": 143
+    },
+    {
+      "name": "POPCNT",
+      "id": 144
+    },
+    {
+      "name": "PPRO",
+      "id": 145
+    },
+    {
+      "name": "PREFETCHWT1",
+      "id": 146
+    },
+    {
+      "name": "PREFETCH_NOP",
+      "id": 147
+    },
+    {
+      "name": "PT",
+      "id": 148
+    },
+    {
+      "name": "RAO_INT",
+      "id": 149
+    },
+    {
+      "name": "RDPID",
+      "id": 150
+    },
+    {
+      "name": "RDPMC",
+      "id": 151
+    },
+    {
+      "name": "RDPRU",
+      "id": 152
+    },
+    {
+      "name": "RDRAND",
+      "id": 153
+    },
+    {
+      "name": "RDSEED",
+      "id": 154
+    },
+    {
+      "name": "RDTSCP",
+      "id": 155
+    },
+    {
+      "name": "RDWRFSGS",
+      "id": 156
+    },
+    {
+      "name": "RTM",
+      "id": 157
+    },
+    {
+      "name": "SERIALIZE",
+      "id": 158
+    },
+    {
+      "name": "SGX",
+      "id": 159
+    },
+    {
+      "name": "SGX_ENCLV",
+      "id": 160
+    },
+    {
+      "name": "SHA",
+      "id": 161
+    },
+    {
+      "name": "SHA512",
+      "id": 162
+    },
+    {
+      "name": "SM3",
+      "id": 163
+    },
+    {
+      "name": "SM4",
+      "id": 164
+    },
+    {
+      "name": "SMAP",
+      "id": 165
+    },
+    {
+      "name": "SMX",
+      "id": 166
+    },
+    {
+      "name": "SNP",
+      "id": 167
+    },
+    {
+      "name": "SSE",
+      "id": 168
+    },
+    {
+      "name": "SSE2",
+      "id": 169
+    },
+    {
+      "name": "SSE2MMX",
+      "id": 170
+    },
+    {
+      "name": "SSE3",
+      "id": 171
+    },
+    {
+      "name": "SSE3X87",
+      "id": 172
+    },
+    {
+      "name": "SSE4",
+      "id": 173
+    },
+    {
+      "name": "SSE42",
+      "id": 174
+    },
+    {
+      "name": "SSE4A",
+      "id": 175
+    },
+    {
+      "name": "SSEMXCSR",
+      "id": 176
+    },
+    {
+      "name": "SSE_PREFETCH",
+      "id": 177
+    },
+    {
+      "name": "SSSE3",
+      "id": 178
+    },
+    {
+      "name": "SSSE3MMX",
+      "id": 179
+    },
+    {
+      "name": "SVM",
+      "id": 180
+    },
+    {
+      "name": "TBM",
+      "id": 181
+    },
+    {
+      "name": "TDX",
+      "id": 182
+    },
+    {
+      "name": "TSX_LDTRK",
+      "id": 183
+    },
+    {
+      "name": "UINTR",
+      "id": 184
+    },
+    {
+      "name": "VAES",
+      "id": 185
+    },
+    {
+      "name": "VMFUNC",
+      "id": 186
+    },
+    {
+      "name": "VPCLMULQDQ",
+      "id": 187
+    },
+    {
+      "name": "VTX",
+      "id": 188
+    },
+    {
+      "name": "WAITPKG",
+      "id": 189
+    },
+    {
+      "name": "WRMSRNS",
+      "id": 190
+    },
+    {
+      "name": "X87",
+      "id": 191
+    },
+    {
+      "name": "XOP",
+      "id": 192
+    },
+    {
+      "name": "XSAVE",
+      "id": 193
+    },
+    {
+      "name": "XSAVEC",
+      "id": 194
+    },
+    {
+      "name": "XSAVEOPT",
+      "id": 195
+    },
+    {
+      "name": "XSAVES",
+      "id": 196
+    }
+  ]
+}

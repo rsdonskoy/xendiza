@@ -192,3 +192,86 @@ add_test(NAME xendiza_zydis_audit_run
         --build-dir "${CMAKE_BINARY_DIR}"
 )
 set_tests_properties(xendiza_zydis_audit_run PROPERTIES TIMEOUT 1800)
+
+# The descriptor probe is test-only and independently links neither Xendiza
+# nor Zydis.  It is compiled from the published snapshot in the source tree.
+add_executable(xendiza_zydis_descriptor_probe
+    test/diff/zydis_descriptor_probe.cpp)
+target_include_directories(xendiza_zydis_descriptor_probe PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/generated/zydis")
+target_compile_features(xendiza_zydis_descriptor_probe PRIVATE cxx_std_20)
+set_target_properties(xendiza_zydis_descriptor_probe PROPERTIES
+    CXX_EXTENSIONS OFF
+    RUNTIME_OUTPUT_DIRECTORY "${XENDIZA_ZYDIS_AUDIT_BIN_DIR}"
+    RUNTIME_OUTPUT_DIRECTORY_DEBUG "${XENDIZA_ZYDIS_AUDIT_BIN_DIR}"
+    RUNTIME_OUTPUT_DIRECTORY_RELEASE "${XENDIZA_ZYDIS_AUDIT_BIN_DIR}"
+    RUNTIME_OUTPUT_DIRECTORY_RELWITHDEBINFO "${XENDIZA_ZYDIS_AUDIT_BIN_DIR}"
+    RUNTIME_OUTPUT_DIRECTORY_MINSIZEREL "${XENDIZA_ZYDIS_AUDIT_BIN_DIR}")
+
+set(_descriptor_rules "${XENDIZA_ZYDIS_RULES}")
+if(_descriptor_rules)
+    get_filename_component(_descriptor_rules "${_descriptor_rules}" ABSOLUTE)
+    if(NOT EXISTS "${_descriptor_rules}")
+        message(FATAL_ERROR
+            "XENDIZA_ZYDIS_RULES points at a missing portable rule export: "
+            "${_descriptor_rules}")
+    endif()
+
+    add_test(NAME xendiza_zydis_descriptor_unit
+        COMMAND ${Python3_EXECUTABLE}
+            "${CMAKE_CURRENT_SOURCE_DIR}/test/diff/test_zydis_descriptor_tools.py"
+            --rules "${_descriptor_rules}"
+    )
+    set_tests_properties(xendiza_zydis_descriptor_unit PROPERTIES TIMEOUT 300)
+
+    add_test(NAME xendiza_zydis_descriptor_publication
+        COMMAND ${Python3_EXECUTABLE}
+            "${CMAKE_CURRENT_SOURCE_DIR}/test/diff/test_zydis_descriptor_tools.py"
+            --rules "${_descriptor_rules}"
+            --publication-test "${XENDIZA_ZYDIS_AUDIT_DIR}"
+    )
+    set_tests_properties(xendiza_zydis_descriptor_publication PROPERTIES
+        TIMEOUT 300 DEPENDS xendiza_zydis_audit_run)
+
+    add_test(NAME xendiza_zydis_descriptor_check
+        COMMAND ${Python3_EXECUTABLE}
+            "${CMAKE_CURRENT_SOURCE_DIR}/test/diff/generate_zydis_descriptors.py"
+            --rules "${_descriptor_rules}"
+            --build-dir "${XENDIZA_ZYDIS_AUDIT_DIR}/descriptor-check"
+            --output-dir "${CMAKE_CURRENT_SOURCE_DIR}/src/generated/zydis"
+            --manifest "${CMAKE_CURRENT_SOURCE_DIR}/test/data/zydis_audit_manifest.json"
+            --check
+    )
+    set_tests_properties(xendiza_zydis_descriptor_check PROPERTIES TIMEOUT 300)
+
+    add_test(NAME xendiza_zydis_descriptor_verify
+        COMMAND ${Python3_EXECUTABLE}
+            "${CMAKE_CURRENT_SOURCE_DIR}/test/diff/verify_zydis_descriptors.py"
+            --rules "${_descriptor_rules}"
+            --decoder-tables "${XENDIZA_ZYDIS_SOURCE_DIR}/src/Generated/DecoderTables.inc"
+            --inventory "${XENDIZA_ZYDIS_AUDIT_DIR}/zydis_inventory.csv"
+            --reference $<TARGET_FILE:xendiza_zydis_reference>
+            --trace $<TARGET_FILE:xendiza_zydis_trace>
+            --probe $<TARGET_FILE:xendiza_zydis_descriptor_probe>
+            --output-dir "${CMAKE_CURRENT_SOURCE_DIR}/src/generated/zydis"
+            --manifest "${CMAKE_CURRENT_SOURCE_DIR}/test/data/zydis_audit_manifest.json"
+            --report "${XENDIZA_ZYDIS_AUDIT_DIR}/descriptor-verification.json"
+    )
+    set_tests_properties(xendiza_zydis_descriptor_verify PROPERTIES
+        TIMEOUT 1800
+        DEPENDS xendiza_zydis_audit_run
+    )
+
+    add_test(NAME xendiza_zydis_descriptor_measure
+        COMMAND ${Python3_EXECUTABLE}
+            "${CMAKE_CURRENT_SOURCE_DIR}/test/diff/measure_zydis_descriptors.py"
+            --rules "${_descriptor_rules}"
+            --compiler "${CMAKE_CXX_COMPILER}"
+            --out "${XENDIZA_ZYDIS_AUDIT_DIR}/descriptor-footprint.json"
+    )
+    set_tests_properties(xendiza_zydis_descriptor_measure PROPERTIES TIMEOUT 1800)
+else()
+    message(STATUS
+        "Zydis descriptor CTests are not registered; set XENDIZA_ZYDIS_RULES "
+        "to the reviewed portable zydis-rules-v2.jsonl export")
+endif()

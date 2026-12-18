@@ -1,0 +1,4 @@
+This generated snapshot contains only numeric instruction descriptor data derived from Zydis and Zycore.
+Zydis: MIT OR Apache-2.0, revision a2278f1d254e492f6a6b39f6cb5d1f5d515659dc
+Zycore: MIT, revision 0b2432ced0884fd152b471d97ecf0258ff4d859f
+See third_party/zydis/LICENSE and test/data/zycore_LICENSE.txt.

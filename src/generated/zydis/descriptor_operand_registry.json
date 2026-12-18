@@ -1,0 +1,561 @@
+{
+  "schema": 1,
+  "namespace": "operand",
+  "reserved": 0,
+  "assignments": [
+    {
+      "name": "agen:modrm_rm:16",
+      "id": 1,
+      "source": "zydis-descriptor",
+      "reference": {
+        "semantic_type": "AGEN",
+        "encoding": "MODRM_RM",
+        "width_bits": 16
+      }
+    },
+    {
+      "name": "agen:modrm_rm:32",
+      "id": 2,
+      "source": "zydis-descriptor",
+      "reference": {
+        "semantic_type": "AGEN",
+        "encoding": "MODRM_RM",
+        "width_bits": 32
+      }
+    },
+    {
+      "name": "agen:modrm_rm:64",
+      "id": 3,
+      "source": "zydis-descriptor",
+      "reference": {
+        "semantic_type": "AGEN",
+        "encoding": "MODRM_RM",
+        "width_bits": 64
+      }
+    },
+    {
+      "name": "cr:modrm_reg:32",
+      "id": 4,
+      "source": "zydis-descriptor",
+      "reference": {
+        "semantic_type": "CR",
+        "encoding": "MODRM_REG",
+        "width_bits": 32
+      }
+    },
+    {
+      "name": "cr:modrm_reg:64",
+      "id": 5,
+      "source": "zydis-descriptor",
+      "reference": {
+        "semantic_type": "CR",
+        "encoding": "MODRM_REG",
+        "width_bits": 64
+      }
+    },
+    {
+      "name": "dr:modrm_reg:32",
+      "id": 6,
+      "source": "zydis-descriptor",
+      "reference": {
+        "semantic_type": "DR",
+        "encoding": "MODRM_REG",
+        "width_bits": 32
+      }
+    },
+    {
+      "name": "dr:modrm_reg:64",
+      "id": 7,
+      "source": "zydis-descriptor",
+      "reference": {
+        "semantic_type": "DR",
+        "encoding": "MODRM_REG",
+        "width_bits": 64
+      }
+    },
+    {
+      "name": "gpr16:modrm_rm:16",
+      "id": 8,
+      "source": "zydis-descriptor",
+      "reference": {
+        "semantic_type": "GPR16",
+        "encoding": "MODRM_RM",
+        "width_bits": 16
+      }
+    },
+    {
+      "name": "gpr16_32_32:modrm_rm:16",
+      "id": 9,
+      "source": "zydis-descriptor",
+      "reference": {
+        "semantic_type": "GPR16_32_32",
+        "encoding": "MODRM_RM",
+        "width_bits": 16
+      }
+    },
+    {
+      "name": "gpr16_32_32:modrm_rm:32",
+      "id": 10,
+      "source": "zydis-descriptor",
+      "reference": {
+        "semantic_type": "GPR16_32_32",
+        "encoding": "MODRM_RM",
+        "width_bits": 32
+      }
+    },
+    {
+      "name": "gpr16_32_64:modrm_reg:16",
+      "id": 11,
+      "source": "zydis-descriptor",
+      "reference": {
+        "semantic_type": "GPR16_32_64",
+        "encoding": "MODRM_REG",
+        "width_bits": 16
+      }
+    },
+    {
+      "name": "gpr16_32_64:modrm_reg:32",
+      "id": 12,
+      "source": "zydis-descriptor",
+      "reference": {
+        "semantic_type": "GPR16_32_64",
+        "encoding": "MODRM_REG",
+        "width_bits": 32
+      }
+    },
+    {
+      "name": "gpr16_32_64:modrm_reg:64",
+      "id": 13,
+      "source": "zydis-descriptor",
+      "reference": {
+        "semantic_type": "GPR16_32_64",
+        "encoding": "MODRM_REG",
+        "width_bits": 64
+      }
+    },
+    {
+      "name": "gpr16_32_64:modrm_rm:16",
+      "id": 14,
+      "source": "zydis-descriptor",
+      "reference": {
+        "semantic_type": "GPR16_32_64",
+        "encoding": "MODRM_RM",
+        "width_bits": 16
+      }
+    },
+    {
+      "name": "gpr16_32_64:modrm_rm:32",
+      "id": 15,
+      "source": "zydis-descriptor",
+      "reference": {
+        "semantic_type": "GPR16_32_64",
+        "encoding": "MODRM_RM",
+        "width_bits": 32
+      }
+    },
+    {
+      "name": "gpr16_32_64:modrm_rm:64",
+      "id": 16,
+      "source": "zydis-descriptor",
+      "reference": {
+        "semantic_type": "GPR16_32_64",
+        "encoding": "MODRM_RM",
+        "width_bits": 64
+      }
+    },
+    {
+      "name": "gpr16_32_64:none:16",
+      "id": 17,
+      "source": "zydis-descriptor",
+      "reference": {
+        "semantic_type": "IMPLICIT_REG",
+        "encoding": "NONE",
+        "width_bits": 16
+      }
+    },
+    {
+      "name": "gpr16_32_64:none:32",
+      "id": 18,
+      "source": "zydis-descriptor",
+      "reference": {
+        "semantic_type": "IMPLICIT_REG",
+        "encoding": "NONE",
+        "width_bits": 32
+      }
+    },
+    {
+      "name": "gpr16_32_64:none:64",
+      "id": 19,
+      "source": "zydis-descriptor",
+      "reference": {
+        "semantic_type": "IMPLICIT_REG",
+        "encoding": "NONE",
+        "width_bits": 64
+      }
+    },
+    {
+      "name": "gpr16_32_64:opcode:16",
+      "id": 20,
+      "source": "zydis-descriptor",
+      "reference": {
+        "semantic_type": "GPR16_32_64",
+        "encoding": "OPCODE",
+        "width_bits": 16
+      }
+    },
+    {
+      "name": "gpr16_32_64:opcode:32",
+      "id": 21,
+      "source": "zydis-descriptor",
+      "reference": {
+        "semantic_type": "GPR16_32_64",
+        "encoding": "OPCODE",
+        "width_bits": 32
+      }
+    },
+    {
+      "name": "gpr16_32_64:opcode:64",
+      "id": 22,
+      "source": "zydis-descriptor",
+      "reference": {
+        "semantic_type": "GPR16_32_64",
+        "encoding": "OPCODE",
+        "width_bits": 64
+      }
+    },
+    {
+      "name": "gpr32:modrm_rm:32",
+      "id": 23,
+      "source": "zydis-descriptor",
+      "reference": {
+        "semantic_type": "GPR32",
+        "encoding": "MODRM_RM",
+        "width_bits": 32
+      }
+    },
+    {
+      "name": "gpr64:modrm_rm:64",
+      "id": 24,
+      "source": "zydis-descriptor",
+      "reference": {
+        "semantic_type": "GPR64",
+        "encoding": "MODRM_RM",
+        "width_bits": 64
+      }
+    },
+    {
+      "name": "gpr8:modrm_reg:8",
+      "id": 25,
+      "source": "zydis-descriptor",
+      "reference": {
+        "semantic_type": "GPR8",
+        "encoding": "MODRM_REG",
+        "width_bits": 8
+      }
+    },
+    {
+      "name": "gpr8:modrm_rm:8",
+      "id": 26,
+      "source": "zydis-descriptor",
+      "reference": {
+        "semantic_type": "GPR8",
+        "encoding": "MODRM_RM",
+        "width_bits": 8
+      }
+    },
+    {
+      "name": "gpr8:none:8",
+      "id": 27,
+      "source": "zydis-descriptor",
+      "reference": {
+        "semantic_type": "IMPLICIT_REG",
+        "encoding": "NONE",
+        "width_bits": 8
+      }
+    },
+    {
+      "name": "gpr8:opcode:8",
+      "id": 28,
+      "source": "zydis-descriptor",
+      "reference": {
+        "semantic_type": "GPR8",
+        "encoding": "OPCODE",
+        "width_bits": 8
+      }
+    },
+    {
+      "name": "imm:none:8",
+      "id": 29,
+      "source": "zydis-descriptor",
+      "reference": {
+        "semantic_type": "IMPLICIT_IMM1",
+        "encoding": "NONE",
+        "width_bits": 8
+      }
+    },
+    {
+      "name": "imm:simm16_32_32:16",
+      "id": 30,
+      "source": "zydis-descriptor",
+      "reference": {
+        "semantic_type": "IMM",
+        "encoding": "SIMM16_32_32",
+        "width_bits": 16
+      }
+    },
+    {
+      "name": "imm:simm16_32_32:32",
+      "id": 31,
+      "source": "zydis-descriptor",
+      "reference": {
+        "semantic_type": "IMM",
+        "encoding": "SIMM16_32_32",
+        "width_bits": 32
+      }
+    },
+    {
+      "name": "imm:simm16_32_64:16",
+      "id": 32,
+      "source": "zydis-descriptor",
+      "reference": {
+        "semantic_type": "IMM",
+        "encoding": "SIMM16_32_64",
+        "width_bits": 16
+      }
+    },
+    {
+      "name": "imm:simm16_32_64:32",
+      "id": 33,
+      "source": "zydis-descriptor",
+      "reference": {
+        "semantic_type": "IMM",
+        "encoding": "SIMM16_32_64",
+        "width_bits": 32
+      }
+    },
+    {
+      "name": "imm:simm16_32_64:64",
+      "id": 34,
+      "source": "zydis-descriptor",
+      "reference": {
+        "semantic_type": "IMM",
+        "encoding": "SIMM16_32_64",
+        "width_bits": 64
+      }
+    },
+    {
+      "name": "imm:simm8:8",
+      "id": 35,
+      "source": "zydis-descriptor",
+      "reference": {
+        "semantic_type": "IMM",
+        "encoding": "SIMM8",
+        "width_bits": 8
+      }
+    },
+    {
+      "name": "imm:uimm16:16",
+      "id": 36,
+      "source": "zydis-descriptor",
+      "reference": {
+        "semantic_type": "IMM",
+        "encoding": "UIMM16",
+        "width_bits": 16
+      }
+    },
+    {
+      "name": "imm:uimm8:8",
+      "id": 37,
+      "source": "zydis-descriptor",
+      "reference": {
+        "semantic_type": "IMM",
+        "encoding": "UIMM8",
+        "width_bits": 8
+      }
+    },
+    {
+      "name": "mem:modrm_rm:16",
+      "id": 38,
+      "source": "zydis-descriptor",
+      "reference": {
+        "semantic_type": "MEM",
+        "encoding": "MODRM_RM",
+        "width_bits": 16
+      }
+    },
+    {
+      "name": "mem:modrm_rm:32",
+      "id": 39,
+      "source": "zydis-descriptor",
+      "reference": {
+        "semantic_type": "MEM",
+        "encoding": "MODRM_RM",
+        "width_bits": 32
+      }
+    },
+    {
+      "name": "mem:modrm_rm:48",
+      "id": 40,
+      "source": "zydis-descriptor",
+      "reference": {
+        "semantic_type": "MEM",
+        "encoding": "MODRM_RM",
+        "width_bits": 48
+      }
+    },
+    {
+      "name": "mem:modrm_rm:64",
+      "id": 41,
+      "source": "zydis-descriptor",
+      "reference": {
+        "semantic_type": "MEM",
+        "encoding": "MODRM_RM",
+        "width_bits": 64
+      }
+    },
+    {
+      "name": "mem:modrm_rm:8",
+      "id": 42,
+      "source": "zydis-descriptor",
+      "reference": {
+        "semantic_type": "MEM",
+        "encoding": "MODRM_RM",
+        "width_bits": 8
+      }
+    },
+    {
+      "name": "mem:modrm_rm:80",
+      "id": 43,
+      "source": "zydis-descriptor",
+      "reference": {
+        "semantic_type": "MEM",
+        "encoding": "MODRM_RM",
+        "width_bits": 80
+      }
+    },
+    {
+      "name": "moffs:disp16_32_64:16",
+      "id": 44,
+      "source": "zydis-descriptor",
+      "reference": {
+        "semantic_type": "MOFFS",
+        "encoding": "DISP16_32_64",
+        "width_bits": 16
+      }
+    },
+    {
+      "name": "moffs:disp16_32_64:32",
+      "id": 45,
+      "source": "zydis-descriptor",
+      "reference": {
+        "semantic_type": "MOFFS",
+        "encoding": "DISP16_32_64",
+        "width_bits": 32
+      }
+    },
+    {
+      "name": "moffs:disp16_32_64:64",
+      "id": 46,
+      "source": "zydis-descriptor",
+      "reference": {
+        "semantic_type": "MOFFS",
+        "encoding": "DISP16_32_64",
+        "width_bits": 64
+      }
+    },
+    {
+      "name": "moffs:disp16_32_64:8",
+      "id": 47,
+      "source": "zydis-descriptor",
+      "reference": {
+        "semantic_type": "MOFFS",
+        "encoding": "DISP16_32_64",
+        "width_bits": 8
+      }
+    },
+    {
+      "name": "ptr:none:32",
+      "id": 48,
+      "source": "zydis-descriptor",
+      "reference": {
+        "semantic_type": "PTR",
+        "encoding": "NONE",
+        "width_bits": 32
+      }
+    },
+    {
+      "name": "ptr:none:48",
+      "id": 49,
+      "source": "zydis-descriptor",
+      "reference": {
+        "semantic_type": "PTR",
+        "encoding": "NONE",
+        "width_bits": 48
+      }
+    },
+    {
+      "name": "rel:jimm16_32_32:16",
+      "id": 50,
+      "source": "zydis-descriptor",
+      "reference": {
+        "semantic_type": "REL",
+        "encoding": "JIMM16_32_32",
+        "width_bits": 16
+      }
+    },
+    {
+      "name": "rel:jimm16_32_32:32",
+      "id": 51,
+      "source": "zydis-descriptor",
+      "reference": {
+        "semantic_type": "REL",
+        "encoding": "JIMM16_32_32",
+        "width_bits": 32
+      }
+    },
+    {
+      "name": "rel:jimm32:32",
+      "id": 52,
+      "source": "zydis-descriptor",
+      "reference": {
+        "semantic_type": "REL",
+        "encoding": "JIMM32",
+        "width_bits": 32
+      }
+    },
+    {
+      "name": "rel:jimm8:8",
+      "id": 53,
+      "source": "zydis-descriptor",
+      "reference": {
+        "semantic_type": "REL",
+        "encoding": "JIMM8",
+        "width_bits": 8
+      }
+    },
+    {
+      "name": "sreg:modrm_reg:16",
+      "id": 54,
+      "source": "zydis-descriptor",
+      "reference": {
+        "semantic_type": "SREG",
+        "encoding": "MODRM_REG",
+        "width_bits": 16
+      }
+    },
+    {
+      "name": "sreg:none:16",
+      "id": 55,
+      "source": "zydis-descriptor",
+      "reference": {
+        "semantic_type": "IMPLICIT_REG",
+        "encoding": "NONE",
+        "width_bits": 16
+      }
+    }
+  ],
+  "constraints": {
+    "max_id": 1023,
+    "max_count": 3
+  }
+}

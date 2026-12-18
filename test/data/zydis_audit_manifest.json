@@ -13,7 +13,7 @@
       "license_url": "https://github.com/zyantific/zydis/blob/v4.1.1/LICENSE",
       "copyright": [
         "2014-2024 Florian Bernd",
-        "2014-2024 Joel Höner"
+        "2014-2024 Joel H\u00f6ner"
       ]
     },
     "zycore": {
@@ -28,7 +28,7 @@
       "license_url": "https://github.com/zyantific/zycore-c/blob/v1.5.2/LICENSE",
       "copyright": [
         "2018-2024 Florian Bernd",
-        "2018-2024 Joel Höner"
+        "2018-2024 Joel H\u00f6ner"
       ]
     }
   },
@@ -56,6 +56,40 @@
       "stack_width": 64
     }
   ],
-  "normalization_version": 1,
-  "seed": 0
+  "normalization_version": 2,
+  "seed": 0,
+  "rule_export": {
+    "sha256": "a997ffa1e514fc6a4b83e8289571036b4dec82d005c2d07f5911738212ae8281",
+    "schema_version": 2,
+    "producer": "lendiza.rules",
+    "zydis_revision": "a2278f1d254e492f6a6b39f6cb5d1f5d515659dc",
+    "zycore_revision": "0b2432ced0884fd152b471d97ecf0258ff4d859f"
+  },
+  "instruction_descriptors": {
+    "generator_version": 1,
+    "normalization_version": 2,
+    "policy_sha256": "cee3f030f466a1f7af0a2f9fdca9300379b5b56ebfad936bca6be1606cbc0dbe",
+    "tables": {
+      "selectors": 6488,
+      "layouts": 15,
+      "leaves": 1135,
+      "rules": 21096,
+      "full_recipes": 875,
+      "isa_recipes": 15840,
+      "operand_assignments": 55,
+      "pages": 3128
+    }
+  },
+  "generated_files": {
+    "LICENSE-Zycore.txt": "a111d9315012e6cf95bcd0c1660bd1c9b63d4bdfb3edb1a6e904d49605825caf",
+    "LICENSE-Zydis.txt": "77f4584207ed4f10ca1455dfdd25264687321221692f37761e3c7d62100e3d9e",
+    "LICENSE.txt": "3d8111546baf8706870afddf2959860c752f518807e0f1da7428c658b9cf7157",
+    "descriptor_constraints.json": "ac3dc8967cdaea325aa173da02d04f6983acdb81d2bb606cd2204d2b3bc38abe",
+    "descriptor_instruction_registry.json": "e23671afd29972a17c8f1d43f51ac23c03a0d4d199ae095600ce61aba8fffb4c",
+    "descriptor_isa_registry.json": "1f102ae0d36634936d12d64cc5ebe8bb92cad756746effcf005179f412de2aa2",
+    "descriptor_operand_registry.json": "905ccf6c79c07b6c785a46af2729c363ed263dd426a0048ab2670dc2d5034a31",
+    "descriptor_policy.json": "cee3f030f466a1f7af0a2f9fdca9300379b5b56ebfad936bca6be1606cbc0dbe",
+    "descriptor_resolver.hpp": "49cc0c812f56fc06e1c4cfe8df4fe06344ead7c1cba646992939b181ced5e259",
+    "descriptor_tables.inc": "49c38979b665b60278d91b5c82a42195b518fba2f65cb666a7ef6c04bf892ffa"
+  }
 }
