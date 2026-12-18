@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import subprocess
 import sys
@@ -26,6 +27,8 @@ from zydis_audit.classify import (
 from zydis_audit.forms import LeafCandidate, build_leaf_candidates
 from zydis_audit.normalize import (
     NORMALIZATION_VERSION,
+    normalize_mnemonic,
+    normalize_reference_operand,
     reference_operand_form,
 )
 from zydis_audit.probes import (
@@ -43,8 +46,9 @@ from zydis_audit.witness import (
 
 
 def _baseline_view(summary: dict[str, Any]) -> dict[str, Any]:
-    """Select the durable five-slot result fields for baseline comparison."""
-    return {
+    """Select stable input and outcome fields for production comparison."""
+    view = {
+        "input_sha256": summary.get("input_sha256"),
         "candidate_count": summary["candidate_count"],
         "outcomes": summary["outcomes"],
         "by_mode": {
@@ -60,10 +64,15 @@ def _baseline_view(summary: dict[str, Any]) -> dict[str, Any]:
             key: summary["negative_probes"][key]
             for key in (
                 "total", "by_kind", "outcomes", "reference_status",
-                "false_acceptance_count",
+                "false_acceptance_count", "error_mismatch_count", "leaked_success_fields_count",
             )
         },
     }
+    if "by_tier" in summary:
+        view["by_tier"] = summary["by_tier"]
+    if "expected_tiers" in summary:
+        view["expected_tiers"] = summary["expected_tiers"]
+    return view
 
 
 def _baseline_differences(previous: Any, current: Any,
@@ -177,31 +186,182 @@ def run_reference_batch(
     return results
 
 
-def _actual_result(
-    raw_text: str,
-    valid_text: str,
-    length_text: str,
-    error_text: str,
-    opcode_text: str,
-    operand_count_text: str,
-    operands_text: str,
-    mnemonic: str,
-) -> dict[str, Any]:
-    valid = bool(int(valid_text))
-    length = int(length_text)
-    error = int(error_text)
-    operand_count = int(operand_count_text)
-    operands = [op for op in operands_text.split(",") if op]
+_REGISTRY: dict[str, Any] | None = None
+
+
+def _registries() -> dict[str, Any]:
+    """Load only the reviewed generated registries used for independent names."""
+    global _REGISTRY
+    if _REGISTRY is None:
+        base = ROOT / "src" / "generated" / "zydis"
+        def read(name: str, namespace: str) -> tuple[dict[str, int], dict[int, str]]:
+            data = json.loads((base / name).read_text(encoding="utf-8"))
+            pairs = [(item["name"], int(item["id"])) for item in data["assignments"]]
+            return dict(pairs), {value: key for key, value in pairs}
+
+        instructions, instruction_names = read(
+            "descriptor_instruction_registry.json", "instruction")
+        operands, operand_names = read(
+            "descriptor_operand_registry.json", "operand")
+        isas, isa_names = read("descriptor_isa_registry.json", "isa")
+        policy = json.loads(
+            (ROOT / "test" / "data" / "zydis_descriptor_policy.json").read_text(
+                encoding="utf-8"))
+        _REGISTRY = {
+            "instructions": instructions,
+            "instruction_names": instruction_names,
+            "operands": operands,
+            "operand_names": operand_names,
+            "isas": isas,
+            "isa_names": isa_names,
+            "policy": set(policy["mnemonics"]),
+        }
+    return _REGISTRY
+
+
+def _operand_token(operand_id: int) -> str:
+    """Project a generated operand id onto the normalized reference class."""
+    name = _registries()["operand_names"].get(int(operand_id))
+    if name is None:
+        return f"invalid:{operand_id:#x}"
+    parts = name.split(":")
+    if len(parts) != 3:
+        return f"unmapped:{name}"
+    semantic, _encoding, width = parts
+    if semantic.startswith("gpr"):
+        return f"reg:{width}"
+    if semantic in ("mem", "agen", "moffs"):
+        return f"mem:{width}"
+    if semantic == "cr":
+        return "creg:any"
+    if semantic == "dr":
+        return "dreg:any"
+    if semantic == "sreg":
+        return "sreg:any"
+    if semantic == "rel":
+        return f"rel:{width}"
+    if semantic == "imm":
+        return f"imm:{width}"
+    if semantic == "ptr":
+        return f"ptr:{width}"
+    return f"unmapped:{name}"
+
+
+def _expected_form(candidate: LeafCandidate, reference: dict[str, Any]) -> dict[str, Any]:
+    """Derive the expected public result from reference output and policy."""
+    registries = _registries()
+    raw_mnemonic = str(reference.get("mnemonic", "")).strip().upper()
+    normalized_mnemonic, mapped = normalize_mnemonic(
+        reference.get("mnemonic", ""), "reference")
+    if not mapped or not normalized_mnemonic:
+        raise AuditError(f"unmapped reference mnemonic {raw_mnemonic!r}")
+    tier = ("full" if candidate.encoding.upper() == "LEGACY"
+            and raw_mnemonic in registries["policy"] else "isa-only")
+    isa_name = str(reference.get("isa_set", "")).strip().upper()
+    if isa_name not in registries["isas"]:
+        raise AuditError(f"unknown reference ISA set {isa_name!r}")
+    expected: dict[str, Any] = {
+        "length": int(reference.get("length", 0)),
+        "isa": registries["isas"][isa_name],
+        "tier": tier,
+        "opcode": 0,
+        "identity": None,
+        "operands": [],
+    }
+    if tier == "full":
+        if normalized_mnemonic not in registries["instructions"]:
+            raise AuditError(
+                f"no generated instruction id for mnemonic {normalized_mnemonic!r}")
+        operands: list[str] = []
+        for raw in reference.get("operands", []):
+            token, operand_mapped = normalize_reference_operand(raw)
+            if not operand_mapped or not token:
+                raise AuditError(
+                    f"unmapped reference operand {raw!r} for {raw_mnemonic}")
+            operands.append(token)
+        if len(operands) != int(reference.get("visible", 0)):
+            raise AuditError(
+                f"visible operand count differs for {raw_mnemonic}")
+        if len(operands) > 3:
+            raise AuditError(
+                f"full-tier policy form has more than three operands: {raw_mnemonic}")
+        expected["opcode"] = registries["instructions"][normalized_mnemonic]
+        expected["operands"] = operands
+    return expected
+
+
+def _actual_result(parts: list[str], label: str) -> dict[str, Any]:
+    if len(parts) != 15:
+        raise AuditError(f"harness {label} record must have 15 fields")
+    raw = int(parts[0], 16)
+    valid = bool(int(parts[1]))
+    length = int(parts[2])
+    error = int(parts[3])
+    isa = int(parts[4], 16)
+    is_full = bool(int(parts[5]))
+    is_isa_only = bool(int(parts[6]))
+    opcode = int(parts[7], 16)
+    identity = int(parts[8], 16)
+    count = int(parts[9])
+    probes = [int(value, 16) for value in parts[10:15]]
+    if (raw & 0xFF) != length:
+        raise AuditError(f"harness {label} length accessor differs from raw word")
+    error_byte = (raw >> 8) & 0xFF
+    if valid:
+        if length < 1 or length > 15 or error != 0:
+            raise AuditError(f"harness {label} success has inconsistent status fields")
+        if isa < 1 or isa > 255 or isa != error_byte:
+            raise AuditError(f"harness {label} success has inconsistent ISA")
+    else:
+        if length != 0 or isa != 0:
+            raise AuditError(f"harness {label} failure has inconsistent status fields")
+        if error != (error_byte or 0xE0):
+            raise AuditError(f"harness {label} failure has inconsistent error code")
+    raw_opcode = (raw >> 16) & 0xFFFF
+    raw_count = (raw >> 62) & 3
+    if valid:
+        if is_full != (raw_opcode != 0) or is_isa_only != (raw_opcode == 0):
+            raise AuditError(f"harness {label} tier accessors differ from raw word")
+    else:
+        if is_full or is_isa_only or raw_opcode != 0 or raw_count != 0:
+            raise AuditError(f"harness {label} failure with nonzero payload")
+    if opcode != raw_opcode:
+        raise AuditError(f"harness {label} opcode accessor differs from raw word")
+    if identity != (raw >> 16 if is_full else 0):
+        raise AuditError(f"harness {label} identity accessor differs from raw word")
+    if count != (raw_count if is_full else 0):
+        raise AuditError(f"harness {label} operand count differs from raw word")
+    if count > 3:
+        raise AuditError(f"harness {label} has more than three operands")
+    operands: list[int] = []
+    for index in range(5):
+        slot = (raw >> (32 + 10 * min(index, 2))) & 0x3FF if index < 3 else 0
+        expected = slot if (is_full and index < count and slot != 0) else 0xFFFF
+        if probes[index] != expected:
+            raise AuditError(
+                f"harness {label} operand accessor {index} differs from raw word")
+        if index < count:
+            operands.append(probes[index])
+    if is_full:
+        for index in range(count, 3):
+            if ((raw >> (32 + 10 * index)) & 0x3FF) != 0:
+                raise AuditError(f"harness {label} inactive operand slot is nonzero")
     return {
-        "raw": int(raw_text, 16),
+        "raw": raw,
         "valid": valid,
         "ok": valid,
         "length": length,
         "error": error,
-        "opcode": int(opcode_text),
-        "operand_count": operand_count,
+        "isa": isa,
+        "is_full": is_full,
+        "is_isa_only": is_isa_only,
+        "tier": "full" if is_full else "isa-only" if is_isa_only else "none",
+        "opcode": opcode,
+        "identity": identity,
+        "operand_count": count,
         "operands": operands,
-        "mnemonic": mnemonic,
+        "operand_probes": probes,
+        "operand_tokens": [_operand_token(op) for op in operands],
     }
 
 
@@ -211,46 +371,48 @@ def run_harness_batch(
     timeout: int = 600,
 ) -> dict[str, dict[str, Any]]:
     lines = [f"{mode}\t{data.hex()}\t{qid}" for qid, mode, data in queries]
+    pending = {qid for qid, _, _ in queries}
+    if len(pending) != len(queries):
+        raise AuditError("duplicate harness query ID")
     results: dict[str, dict[str, Any]] = {}
     for line in _run_helper(executable, lines, timeout, ("--single",)):
         parts = line.split("\t")
-        if len(parts) < 18:
+        if len(parts) != 47:
             raise AuditError(f"malformed harness output: {line!r}")
-        c_result = _actual_result(
-            parts[1], parts[2], parts[3], parts[4], parts[5], parts[6],
-            parts[8], parts[7])
-        cpp_result = _actual_result(
-            parts[9], parts[10], parts[11], parts[12], parts[13], parts[14],
-            parts[16], parts[15])
-        harness_agree = bool(int(parts[17]))
-        for api_name, result in (("C", c_result), ("C++", cpp_result)):
-            if result["valid"] and (result["error"] != 0
-                                    or not 1 <= result["length"] <= 15):
-                raise AuditError(
-                    f"harness {api_name} result has inconsistent success fields "
-                    f"for {parts[0]}: {line}")
-            if not result["valid"] and result["length"] != 0:
-                raise AuditError(
-                    f"harness {api_name} error result has nonzero length for "
-                    f"{parts[0]}: {line}")
-            if not result["valid"] and result["error"] == 0:
-                raise AuditError(
-                    f"harness {api_name} error result has zero error code for "
-                    f"{parts[0]}: {line}")
-            if result["operand_count"] > 5:
-                raise AuditError(
-                    f"harness {api_name} result has too many operands for "
-                    f"{parts[0]}: {line}")
-        computed_agree = api_results_agree(c_result, cpp_result)
+        if parts[0] not in pending or parts[46] not in ("0", "1"):
+            raise AuditError(f"unexpected harness ID or agreement flag: {line!r}")
+        pending.remove(parts[0])
+        try:
+            c_result = _actual_result(parts[1:16], "C")
+            cpp_result = _actual_result(parts[16:31], "C++ uint8 span")
+            cpp_bytes = _actual_result(parts[31:46], "C++ std::byte span")
+        except ValueError as error:
+            raise AuditError(f"malformed harness fields for {parts[0]}") from error
+        harness_agree = parts[46] == "1"
+        computed_agree = (api_results_agree(c_result, cpp_result)
+                          and api_results_agree(c_result, cpp_bytes))
         if harness_agree != computed_agree:
             raise AuditError(
                 f"harness API agreement column disagrees for {parts[0]}")
         results[parts[0]] = {
             "c": c_result,
             "cpp": cpp_result,
+            "cpp_bytes": cpp_bytes,
             "api_agree": harness_agree,
         }
+    if pending:
+        raise AuditError(f"missing harness result for {min(pending)}")
     return results
+
+
+def check_public_word(result: dict, expected: int, label: str) -> None:
+    """Compare all 64 bits, including unused slots, on all three public APIs."""
+    for api in ("c", "cpp", "cpp_bytes"):
+        actual = result[api]["raw"]
+        if actual != expected:
+            raise AuditError(f"{label} {api}: got {actual:#018x}, expected {expected:#018x}")
+    if not result["api_agree"]:
+        raise AuditError(f"{label}: public accessors disagree")
 
 
 def _resolve_candidates(
@@ -335,6 +497,13 @@ def _git_provenance() -> dict[str, Any]:
         return {"revision": "unknown", "dirty": True}
 
 
+def _registry_identity(path: Path, version: str) -> dict[str, str]:
+    return {
+        "version": version,
+        "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+    }
+
+
 def _find_harness(build_dir: Path, explicit: Path | None) -> Path:
     if explicit is not None:
         if explicit.is_file():
@@ -396,13 +565,9 @@ def audit_exit_code(
     records: list[dict[str, Any]],
     probes: list[dict[str, Any]],
 ) -> int:
-    has_api_divergence = any(
-        record.get("outcome") == "api-divergence" for record in records)
-    has_api_divergence = has_api_divergence or any(
-        probe.get("api_divergent") for probe in probes)
-    has_unresolved = any(
-        record.get("outcome") == "unresolved" for record in records)
-    return 1 if (has_unresolved or has_api_divergence) else 0
+    return int(any(r.get("outcome") != "matched" for r in records)
+               or any(p.get("outcome") != "rejected" or p.get("api_divergent")
+                      for p in probes))
 
 
 def outstanding_by_milestone(
@@ -470,7 +635,8 @@ def _make_probe_records(
         if actual is None:
             raise AuditError(f"missing harness result for probe {probe['probe_id']}")
         classification = classify_probe(
-            probe["reference"], actual["c"], actual["cpp"])
+            probe["reference"], actual["c"], actual["cpp"],
+            actual["cpp_bytes"])
         probe_records.append({
             "probe_id": probe["probe_id"],
             "kind": probe["kind"],
@@ -480,10 +646,15 @@ def _make_probe_records(
             "reference": probe["reference"],
             "c": actual["c"],
             "cpp": actual["cpp"],
+            "cpp_bytes": actual["cpp_bytes"],
             "outcome": classification["outcome"],
             "reference_status": classification["reference_status"],
             "api_divergent": classification["api_divergent"],
             "false_acceptance": classification["false_acceptance"],
+            "expected_error": classification.get("expected_error"),
+            "error_mismatch": classification.get("error_mismatch", False),
+            "leaked_success_fields":
+                classification.get("leaked_success_fields", False),
         })
     return probe_records
 
@@ -563,11 +734,15 @@ def run_audit(args: argparse.Namespace) -> int:
             if reference.get("status") == "OK":
                 operand_form = reference_operand_form(reference)
                 form_key = f"{base_key};form={operand_form}"
+                expected = _expected_form(candidate, reference)
                 classification = classify_form(
-                    reference, actual["c"], actual["cpp"])
+                    reference, actual["c"], actual["cpp"],
+                    expected=expected,
+                    cpp_bytes_result=actual["cpp_bytes"])
             else:
                 operand_form = "unresolved"
                 form_key = f"{base_key};form=unresolved"
+                expected = None
                 classification = {
                     "outcome": "unresolved",
                     "reasons": [f"reference-status:{reference.get('status')}"],
@@ -589,6 +764,10 @@ def run_audit(args: argparse.Namespace) -> int:
                 "reference": reference,
                 "c": actual["c"],
                 "cpp": actual["cpp"],
+                "cpp_bytes": actual["cpp_bytes"],
+                "expected": expected,
+                "expected_tier": (
+                    expected["tier"] if expected is not None else None),
                 "outcome": classification["outcome"],
                 "reasons": classification["reasons"],
                 "fields": classification["fields"],
@@ -620,6 +799,9 @@ def run_audit(args: argparse.Namespace) -> int:
                 "reference": None,
                 "c": None,
                 "cpp": None,
+                "cpp_bytes": None,
+                "expected": None,
+                "expected_tier": None,
                 "outcome": "unresolved",
                 "reasons": [failures.get(index, "no-witness-candidate")],
                 "fields": [],
@@ -669,64 +851,48 @@ def run_audit(args: argparse.Namespace) -> int:
         "normalization_version": NORMALIZATION_VERSION,
         "seed": int(args.seed if args.seed is not None else manifest.get("seed", 0)),
         "manifest": str(manifest_path),
+        "policy": _registry_identity(
+            ROOT / "src/generated/zydis/descriptor_policy.json",
+            manifest.get("policy_version", "policy-schema-1")),
+        "registries": {
+            "instruction": _registry_identity(
+                ROOT / "src/generated/zydis/descriptor_instruction_registry.json",
+                "registry-schema-1"),
+            "isa": _registry_identity(
+                ROOT / "src/generated/zydis/descriptor_isa_registry.json",
+                "registry-schema-1"),
+            "operand": _registry_identity(
+                ROOT / "src/generated/zydis/descriptor_operand_registry.json",
+                "registry-schema-1"),
+            "mapping": _registry_identity(
+                ROOT / "test/data/zydis_descriptor_mapping.json",
+                "mapping-schema-1"),
+        },
     }
     coverage = write_reports(
         output_dir, records, probe_records, exclusions, provenance, profiles,
         mode_order=[profile["id"] for profile in profiles])
 
-    if args.write_baseline is not None:
-        summary = coverage["summary"]
-        baseline = {
-            "schema": 1,
-            "zydis": {
-                "version": zydis["version"],
-                "revision": zydis["revision"],
-            },
-            "zycore": {
-                "version": zycore["version"],
-                "revision": zycore["revision"],
-            },
-            "profiles": [profile["id"] for profile in profiles],
-            "normalization_version": provenance["normalization_version"],
-            "seed": provenance["seed"],
-            "xendiza": provenance["xendiza"],
-            "candidate_count": summary["candidate_count"],
-            "outcomes": summary["outcomes"],
-            "by_mode": {
-                mode_id: {
-                    "candidate_count": info["candidate_count"],
-                    "outcomes": info["outcomes"],
-                }
-                for mode_id, info in summary["by_mode"].items()
-            },
-            "excluded_branches": summary["excluded_branches"],
-            "excluded_by_reason": summary["excluded_by_reason"],
-            "unresolved_count": len(summary["unresolved"]),
-            "outstanding_by_milestone": outstanding_by_milestone(records),
-            "negative_probes": {
-                "total": summary["negative_probes"]["total"],
-                "by_kind": summary["negative_probes"]["by_kind"],
-                "outcomes": summary["negative_probes"]["outcomes"],
-                "reference_status": summary["negative_probes"]["reference_status"],
-                "false_acceptance_count":
-                    summary["negative_probes"]["false_acceptance_count"],
-            },
-        }
-        baseline_path = Path(args.write_baseline).resolve()
-        baseline_path.parent.mkdir(parents=True, exist_ok=True)
-        with baseline_path.open("w", encoding="utf-8", newline="\n") as file:
-            json.dump(baseline, file, indent=2, sort_keys=True)
-            file.write("\n")
+    return finish_audit(args, output_dir, coverage["summary"], records, probe_records,
+                        provenance, profiles)
 
-    if args.compare_baseline is not None:
-        previous = _baseline_view(json.loads(
-            args.compare_baseline.read_text(encoding="utf-8")
-        ))
-        current = _baseline_view(coverage["summary"])
+
+def finish_audit(args, output_dir, summary, records, probe_records, provenance, profiles) -> int:
+    """Always report differences before permitting any production baseline write."""
+    status = audit_exit_code(records, probe_records)
+    compare = args.compare_baseline
+    if compare is None and args.write_baseline and args.write_baseline.exists():
+        compare = args.write_baseline
+    if compare is not None:
+        try:
+            previous = _baseline_view(json.loads(compare.read_text(encoding="utf-8")))
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            raise AuditError(f"cannot compare production baseline {compare}: {exc}") from exc
+        current = _baseline_view(summary)
         differences = _baseline_differences(previous, current)
         comparison = {
             "schema": 1,
-            "baseline": str(args.compare_baseline),
+            "baseline": str(compare),
             "previous": previous,
             "current": current,
             "changed": bool(differences),
@@ -743,8 +909,32 @@ def run_audit(args: argparse.Namespace) -> int:
             f"({len(differences)} field differences); see {comparison_path}",
             file=sys.stderr,
         )
+        if differences:
+            status = 1
 
-    summary = coverage["summary"]
+    if args.write_baseline is not None and not status:
+        baseline = {
+            "schema": 2,
+            "api_token_format": 2,
+            "historical_five_slot": False,
+            **_baseline_view(summary),
+            "zydis": {k: provenance["zydis"][k] for k in ("version", "revision")},
+            "zycore": {k: provenance["zycore"][k] for k in ("version", "revision")},
+            "profiles": [profile["id"] for profile in profiles],
+            "normalization_version": provenance["normalization_version"],
+            "seed": provenance["seed"],
+            "xendiza": provenance["xendiza"],
+            "policy": provenance["policy"],
+            "registries": provenance["registries"],
+            "unresolved_count": len(summary["unresolved"]),
+            "outstanding_by_milestone": outstanding_by_milestone(records),
+        }
+        baseline_path = Path(args.write_baseline).resolve()
+        baseline_path.parent.mkdir(parents=True, exist_ok=True)
+        with baseline_path.open("w", encoding="utf-8", newline="\n") as file:
+            json.dump(baseline, file, indent=2, sort_keys=True)
+            file.write("\n")
+
     outcomes = summary["outcomes"]
     print(
         f"[audit] wrote reports to {output_dir}: "
@@ -756,7 +946,7 @@ def run_audit(args: argparse.Namespace) -> int:
         f"{outcomes.get('api-divergence', 0)} API-divergent, "
         f"{outcomes.get('unresolved', 0)} unresolved",
         file=sys.stderr)
-    return audit_exit_code(records, probe_records)
+    return status
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -9,6 +9,8 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from types import SimpleNamespace
+from unittest.mock import patch
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
@@ -16,6 +18,7 @@ HERE = Path(__file__).resolve().parent
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
+import audit_zydis
 from audit_zydis import audit_exit_code
 from zydis_audit import classify, forms, normalize, probes, report, tables, verify_reference, witness
 from zydis_audit.forms import LeafCandidate, canonical_selectors, exclusion_reason
@@ -531,6 +534,124 @@ def _actual(
 
 
 class ClassificationTests(unittest.TestCase):
+    @staticmethod
+    def _tier_actual(**overrides: object) -> dict:
+        actual = {
+            "raw": 2 | (5 << 8) | (1 << 16) | (12 << 32) | (39 << 42) | (2 << 62),
+            "valid": True,
+            "ok": True,
+            "length": 2,
+            "error": 0,
+            "isa": 5,
+            "is_full": True,
+            "is_isa_only": False,
+            "tier": "full",
+            "opcode": 1,
+            "identity": ((1 << 16) | (12 << 32) | (39 << 42) | (2 << 62)) >> 16,
+            "operand_count": 2,
+            "operands": [12, 21],
+            "operand_probes": [12, 39, 0xFFFF, 0xFFFF, 0xFFFF],
+            "operand_tokens": ["reg:32", "mem:32"],
+        }
+        actual.update(overrides)
+        if actual["valid"]:
+            actual["raw"] = (
+                (actual["raw"] & ~0xFFFF)
+                | int(actual["length"])
+                | (int(actual["isa"]) << 8))
+        return actual
+
+    @staticmethod
+    def _tier_expected(**overrides: object) -> dict:
+        expected = {
+            "length": 2,
+            "isa": 5,
+            "tier": "full",
+            "opcode": 1,
+            "identity": None,
+            "operands": ["reg:32", "mem:32"],
+        }
+        expected.update(overrides)
+        return expected
+
+    def _classify_tier(self, actual: dict | None = None,
+                       expected: dict | None = None,
+                       cpp_bytes: dict | None = None) -> dict:
+        cpp = actual or self._tier_actual()
+        return classify.classify_form(
+            _ref(), cpp, cpp, expected=expected or self._tier_expected(),
+            cpp_bytes_result=cpp_bytes if cpp_bytes is not None else cpp)
+
+    def test_tiered_wrong_isa_is_mismatch(self) -> None:
+        result = self._classify_tier(self._tier_actual(isa=6))
+        self.assertEqual(result["outcome"], "mismatch")
+        self.assertIn("isa", result["fields"])
+
+    def test_tiered_wrong_tier_is_mismatch(self) -> None:
+        result = self._classify_tier(self._tier_actual(
+            is_isa_only=True, is_full=False, tier="isa-only"))
+        self.assertEqual(result["outcome"], "mismatch")
+        self.assertIn("tier", result["fields"])
+
+    def test_tiered_operand_swap_is_mismatch(self) -> None:
+        result = self._classify_tier(
+            self._tier_actual(operand_tokens=["mem:32", "reg:32"]))
+        self.assertEqual(result["outcome"], "mismatch")
+        self.assertIn("operands", result["fields"])
+
+    def test_tiered_length_drift_is_mismatch(self) -> None:
+        result = self._classify_tier(self._tier_actual(length=3))
+        self.assertEqual(result["outcome"], "mismatch")
+        self.assertIn("length", result["fields"])
+
+    def test_tiered_three_apis_disagree_byte_overload(self) -> None:
+        cpp_bytes = self._tier_actual(identity=0, opcode=0)
+        result = self._classify_tier(cpp_bytes=cpp_bytes)
+        self.assertEqual(result["outcome"], "api-divergence")
+
+    def test_tiered_isa_only_requires_zero_high_bits(self) -> None:
+        expected = self._tier_expected(tier="isa-only", opcode=0,
+                                       identity=0, operands=[])
+        actual = self._tier_actual(
+            is_full=False, is_isa_only=True, tier="isa-only", opcode=0,
+            identity=0, operand_count=0, operands=[], operand_tokens=[],
+            raw=2 | (5 << 8))
+        result = self._classify_tier(actual, expected)
+        self.assertEqual(result["outcome"], "matched")
+        bad = self._tier_actual(
+            is_full=False, is_isa_only=True, tier="isa-only", opcode=0,
+            identity=0, operand_count=0, operands=[], operand_tokens=[],
+            raw=2 | (5 << 8))
+        bad["raw"] |= 1 << 20
+        result = self._classify_tier(bad, expected)
+        self.assertIn("high-48-bits", result["fields"])
+
+    def test_probe_wrong_error_and_leaked_fields(self) -> None:
+        reference = _ref(status="NO_MORE_DATA", length=0)
+        wrong_error = self._tier_actual(
+            raw=0xE2 << 8, valid=False, ok=False, length=0, error=0xE2,
+            isa=0, is_full=False, is_isa_only=False, opcode=0, identity=0,
+            operand_count=0, operands=[], operand_tokens=[],
+            operand_probes=[0xFFFF] * 5)
+        result = classify.classify_probe(reference, wrong_error, wrong_error)
+        self.assertEqual(result["outcome"], "error-mismatch")
+        leaked = dict(wrong_error, raw=(0xE2 << 8) | 0x22,
+                      length=2)
+        result = classify.classify_probe(reference, leaked, wrong_error)
+        self.assertEqual(result["outcome"], "api-divergence")
+        both = dict(leaked)
+        result = classify.classify_probe(reference, both, both)
+        self.assertEqual(result["outcome"], "error-mismatch")
+        clean_but_leaked = self._tier_actual(
+            raw=0xE1 << 8, valid=False, ok=False, length=0, error=0xE1,
+            isa=0, is_full=False, is_isa_only=False, opcode=0, identity=0,
+            operand_count=0, operands=[], operand_tokens=[],
+            operand_probes=[5, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF])
+        result = classify.classify_probe(
+            reference, clean_but_leaked, clean_but_leaked)
+        self.assertEqual(result["outcome"], "leaked-success-fields")
+        self.assertTrue(result["leaked_success_fields"])
+
     def test_matched(self) -> None:
         result = classify.classify_form(_ref(), _actual(), _actual())
         self.assertEqual(result["outcome"], "matched")
@@ -705,6 +826,16 @@ def _record(
         "reference": reference,
         "c": _actual(),
         "cpp": _actual(),
+        "cpp_bytes": _actual(),
+        "expected": {
+            "length": reference.get("length", 2),
+            "isa": 1,
+            "tier": "full",
+            "opcode": 1,
+            "identity": 1 << 16 | 2 << 46,
+            "operands": ["reg:32", "reg:32"],
+        },
+        "expected_tier": "full",
         "outcome": outcome,
         "reasons": [],
         "fields": [],
@@ -738,9 +869,12 @@ class ReportTests(unittest.TestCase):
             "probe_id": "probe-1", "kind": "truncation", "mode": 32,
             "mode_id": "legacy-32", "bytes_hex": "00",
             "reference": _ref(status="NO_MORE_DATA", length=0),
-            "c": _actual(), "cpp": _actual(), "outcome": "false-acceptance",
+            "c": _actual(), "cpp": _actual(), "cpp_bytes": _actual(),
+            "outcome": "false-acceptance",
             "reference_status": "NO_MORE_DATA", "api_divergent": False,
             "false_acceptance": True,
+            "expected_error": 0xE1, "error_mismatch": False,
+            "leaked_success_fields": False,
         }]
         self.exclusions = [{
             "mode_id": "legacy-32", "mode": 32,
@@ -767,7 +901,12 @@ class ReportTests(unittest.TestCase):
         }
         self.assertEqual({path.name for path in first.iterdir()}, expected_files)
         self.assertEqual(coverage["summary"]["candidate_count"], 4)
+        self.assertEqual(coverage["schema"], 2)
+        self.assertEqual(coverage["api_token_format"], 2)
+        self.assertFalse(coverage["historical_five_slot"])
         self.assertEqual(coverage["summary"]["outcomes"], {
+            "matched": 1, "missing": 1, "unrepresentable": 1, "mismatch": 1})
+        self.assertEqual(coverage["summary"]["by_tier"]["full"], {
             "matched": 1, "missing": 1, "unrepresentable": 1, "mismatch": 1})
         for mode_id, info in coverage["summary"]["by_mode"].items():
             self.assertEqual(info["candidate_count"], sum(info["outcomes"].values()))
@@ -801,6 +940,7 @@ class ReportTests(unittest.TestCase):
         markdown = (first / "coverage.md").read_text(encoding="utf-8")
         self.assertIn("# Zydis decode coverage audit", markdown)
         self.assertIn("False acceptances", markdown)
+        self.assertIn("By expected tier", markdown)
 
     def test_reconcile_detects_duplicate_and_invalid_outcomes(self) -> None:
         duplicate = self.records + [dict(self.records[0])]
@@ -813,6 +953,9 @@ class ReportTests(unittest.TestCase):
                           reference=_ref(status="OK", length=1))]
         self.assertTrue(any("accepted by reference" in error
                             for error in report.reconcile([], bad_probe, [])))
+        no_tier = [dict(self.records[0], expected_tier=None)]
+        self.assertTrue(any("expected tier" in error
+                            for error in report.reconcile(no_tier, [], [])))
 
     def test_report_status_uses_error_field_not_length(self) -> None:
         self.assertEqual(report.xendiza_status_name({"valid": True, "error": 0,
@@ -836,6 +979,8 @@ class ReportTests(unittest.TestCase):
         self.assertIn("xendiza_c_raw", report.INVENTORY_COLUMNS)
         self.assertIn("xendiza_cpp_error", report.MISSING_COLUMNS)
         self.assertIn("xendiza_cpp_valid", report.MISMATCH_COLUMNS)
+        self.assertIn("xendiza_cpp_bytes_identity", report.INVENTORY_COLUMNS)
+        self.assertIn("xendiza_c_operand_tokens", report.MISMATCH_COLUMNS)
 
 
 class ExitCodeTests(unittest.TestCase):
@@ -848,8 +993,61 @@ class ExitCodeTests(unittest.TestCase):
             [{"outcome": "api-divergence"}], []), 1)
         self.assertEqual(audit_exit_code(
             matched, [{"api_divergent": True}]), 1)
-        self.assertEqual(audit_exit_code(
-            [{"outcome": "missing"}], [{"api_divergent": False}]), 0)
+        for outcome in ("missing", "mismatch", "unrepresentable"):
+            self.assertEqual(audit_exit_code([{"outcome": outcome}], []), 1)
+        for outcome in ("false-acceptance", "error-mismatch", "leaked-success-fields"):
+            self.assertEqual(audit_exit_code(
+                matched, [{"outcome": outcome, "api_divergent": False}]), 1)
+        self.assertEqual(audit_exit_code(matched, [{"outcome": "rejected"}]), 0)
+
+    def test_drift_or_bad_results_block_baseline_write(self) -> None:
+        records = [_record("long-64", 64, "original", "matched", witness="90")]
+        probes = [dict(mode=64, probe_id="p", bytes_hex="0f", outcome="rejected")]
+        summary = json.loads((ROOT / "test/data/zydis_audit_production.json").read_text())
+        summary["input_sha256"] = report.input_digest(records, probes)
+        with tempfile.TemporaryDirectory() as directory:
+            out = Path(directory)
+            path = out / "baseline.json"
+            previous = json.dumps(summary).encode()
+            path.write_bytes(previous)
+            args = SimpleNamespace(compare_baseline=path, write_baseline=path)
+            for change in ("missing", "false-acceptance", "form-key", "probe-bytes"):
+                row, probe = records[0].copy(), probes[0].copy()
+                if change == "missing":
+                    row["outcome"] = change
+                elif change == "false-acceptance":
+                    probe["outcome"] = change
+                elif change == "form-key":
+                    row["form_key"] = "replacement"
+                else:
+                    probe["bytes_hex"] = "62"
+                current = dict(summary, input_sha256=report.input_digest([row], [probe]))
+                result = audit_zydis.finish_audit(args, out, current, [row], [probe], {}, [])
+                self.assertEqual(result, 1, change)
+                self.assertEqual(path.read_bytes(), previous)
+                diagnostics = json.loads((out / "baseline_comparison.json").read_text())
+                self.assertEqual(diagnostics["changed"], change in ("form-key", "probe-bytes"))
+
+    def test_three_public_words_and_agreement_flag(self) -> None:
+        def fields(word):
+            return [f"{word:x}", "1", "3", "0", f"{(word >> 8) & 255:x}",
+                    "0", "1", "0", "0", "0"] + ["ffff"] * 5
+
+        def replay(c, cpp, byte, agree):
+            line = "\t".join(["q", *fields(c), *fields(cpp), *fields(byte), str(agree)])
+            with patch.object(audit_zydis, "_run_helper", return_value=[line]):
+                result = audit_zydis.run_harness_batch(
+                    Path("harness"), [("q", 64, bytes.fromhex("c5f877"))])
+            audit_zydis.check_public_word(result["q"], 0x103, "q")
+
+        replay(0x103, 0x103, 0x103, 1)
+        with self.assertRaisesRegex(AuditError, "cpp_bytes"):
+            replay(0x103, 0x103, 0x203, 0)
+        with self.assertRaisesRegex(AuditError, "agreement"):
+            replay(0x103, 0x103, 0x203, 1)
+        with self.assertRaisesRegex(AuditError, "expected"):
+            polluted = (1 << 32) | 0x103
+            replay(polluted, polluted, polluted, 1)
 
 
 if __name__ == "__main__":

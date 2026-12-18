@@ -1,158 +1,142 @@
 #!/usr/bin/env python3
-"""Strict differential checker for test/data/vex_avx_inventory.csv.
+"""Strict public-API checker for test/data/vex_avx_inventory.csv.
 
-Each inventory row becomes an independent vector fed to the xendiza harness.
-Success rows are checked for exact mnemonic, ordered operands, operand count,
-and length.  Failure rows are checked for the exact xendiza error code.
-Deferred rows are allowed to return UNIMPLEMENTED_DISASM.
+The legacy/VEX inventory exposes the generated public contract only: accepted
+vector forms are ISA-only descriptors, so the checker compares length and ISA
+id and rejects any error (including the retired E3 code).  Invalid rows compare
+the exact public error code.
 """
 
+import argparse
 import csv
+import json
 import os
-import subprocess
 import sys
 from pathlib import Path
 
+from audit_zydis import check_public_word, run_harness_batch
+from zydis_audit.tables import AuditError
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
-CSV_PATH = ROOT / "test" / "data" / "vex_avx_inventory.csv"
-# Prefer the CMake-built strict-mode harness; fall back to the MSVC-only build script output.
-HARNESS = ROOT / "build" / "Release" / "xendiza_diff_harness.exe"
-if not HARNESS.exists():
-    HARNESS = HERE / "out" / "harness.exe"
+DEFAULT_CSV = ROOT / "test" / "data" / "vex_avx_inventory.csv"
+ISA_REGISTRY = ROOT / "test" / "data" / "zydis_descriptor_isa_registry.json"
 
 ERROR_CODES = {
     "OK": 0,
     "INSUFFICIENT_BUFFER": 0xE1,
     "UNDEFINED_INSTRUCTION": 0xE2,
-    "UNIMPLEMENTED_DISASM": 0xE3,
 }
 
 
-def hex_bytes(s: str) -> list[int]:
-    return [int(b, 16) for b in s.split() if b]
+def find_harness() -> Path:
+    candidates = []
+    env = os.environ.get("XENDIZA_DIFF_HARNESS")
+    if env:
+        candidates.append(Path(env))
+    candidates += [
+        ROOT / "build-audit-ninja" / "xendiza_diff_harness.exe",
+        ROOT / "build" / "Release" / "xendiza_diff_harness.exe",
+        HERE / "out" / "harness.exe",
+    ]
+    for candidate in candidates:
+        if candidate.is_file():
+            return candidate
+    raise FileNotFoundError("xendiza_diff_harness executable not found")
 
 
-def run_harness(mode: int, byte_list: list[int]) -> tuple[int, str, list[str]]:
-    hex_str = "".join(f"{b:02x}" for b in byte_list)
-    line = f"{mode}\t{hex_str}\tvec\t1\n".encode()
-    proc = subprocess.run(
-        [str(HARNESS)],
-        input=line,
-        capture_output=True,
-    )
-    if proc.returncode != 0:
-        raise RuntimeError(f"harness failed: {proc.stderr.decode()}")
-    # Keep the trailing empty operand field on Windows CRLF output.
-    out = proc.stdout.decode().rstrip("\r\n").split("\t")
-    if len(out) < 4:
-        raise RuntimeError(f"unexpected harness output: {proc.stdout.decode()!r}")
-    # srcid, idx, length, mnemonic, [operands]
-    length = int(out[2])
-    mnemonic = out[3]
-    operands = [o for o in out[4].split(",") if o] if len(out) > 4 else []
-    return length, mnemonic, operands
+def hex_bytes(text: str) -> list[int]:
+    return [int(part, 16) for part in text.split() if part]
 
 
-def check_inventory() -> int:
-    if not CSV_PATH.exists():
-        print(f"ERROR: inventory not found: {CSV_PATH}", file=sys.stderr)
+def load_isa_ids(path: Path) -> dict[str, int]:
+    registry = json.loads(path.read_text(encoding="utf-8"))
+    return {item["name"]: item["id"] for item in registry["assignments"]}
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--inventory", type=Path, default=DEFAULT_CSV)
+    parser.add_argument("--harness", type=Path)
+    parser.add_argument("--summary-only", action="store_true")
+    args = parser.parse_args()
+
+    csv_path = args.inventory
+    if not csv_path.is_file():
+        print(f"ERROR: inventory not found: {csv_path}", file=sys.stderr)
         return 1
-    if not HARNESS.exists():
-        print(f"ERROR: harness not found: {HARNESS}; run test/diff/build.bat", file=sys.stderr)
+    try:
+        harness = args.harness or find_harness()
+    except FileNotFoundError as error:
+        print(f"ERROR: {error}", file=sys.stderr)
         return 1
+    isa_ids = load_isa_ids(ISA_REGISTRY)
 
-    errors = 0
-    checked = 0
-    deferred = 0
-
-    with CSV_PATH.open(encoding="utf-8", newline="") as f:
-        reader = csv.DictReader(f)
-        for row_num, row in enumerate(reader, start=2):
+    rows: list[dict] = []
+    with csv_path.open(encoding="utf-8-sig", newline="") as handle:
+        for row_num, row in enumerate(csv.DictReader(handle), start=2):
             first = next(iter(row.values()), "")
-            if isinstance(first, str) and first.lstrip().startswith("#"):
+            if not first or first.lstrip().startswith("#"):
                 continue
-            if not any(v is not None and str(v).strip() for v in row.values()):
-                continue
-
             modes = []
             if row["modes"] in ("32", "both"):
                 modes.append(32)
             if row["modes"] in ("64", "both"):
                 modes.append(64)
-
-            bytes_ = hex_bytes(row["bytes"])
-            class_ = row["class"]
-            expected_error = row["error"]
-            expected_len_str = row["length"].strip()
-            expected_len = int(expected_len_str) if expected_len_str else None
-            expected_mnemonic = row["mnemonic"]
-            expected_ops = [o.strip() for o in row["operands"].split(";") if o.strip()]
-
+            if not modes:
+                print(f"ERROR: row {row_num}: invalid mode", file=sys.stderr)
+                return 1
             for mode in modes:
-                checked += 1
-                try:
-                    length, mnemonic, ops = run_harness(mode, bytes_)
-                except RuntimeError as e:
-                    print(f"ERROR: row {row_num} mode={mode}: {e}", file=sys.stderr)
-                    errors += 1
-                    continue
+                request_id = f"r{row_num}m{mode}"
+                rows.append({
+                    "row": row_num,
+                    "mode": mode,
+                    "request_id": request_id,
+                    "bytes": hex_bytes(row["bytes"]),
+                    "class": row["class"],
+                    "error": row["error"],
+                    "length": int(row["length"]) if row["length"].strip() else None,
+                    "isa": row["isa"],
+                })
 
-                if class_ == "deferred":
-                    deferred += 1
-                    if length == ERROR_CODES["UNIMPLEMENTED_DISASM"]:
-                        continue
-                    # A deferred row may also be accidentally supported already.
-                    if length >= 0xE0:
-                        print(f"ERROR: row {row_num} mode={mode}: deferred row returned error {length:#x}", file=sys.stderr)
-                        errors += 1
-                        continue
-                    # If it decodes, we don't require exact match in A0; just note it.
-                    continue
+    queries = [(row["request_id"], row["mode"], bytes(row["bytes"])) for row in rows]
+    if not queries:
+        print("ERROR: empty inventory", file=sys.stderr)
+        return 1
+    if csv_path.resolve() == DEFAULT_CSV and len(queries) != 1619:
+        print(f"ERROR: expected 1619 pinned VEX cases, got {len(queries)}", file=sys.stderr)
+        return 1
+    try:
+        outputs = run_harness_batch(harness, queries)
+    except AuditError as error:
+        print(f"ERROR: {error}", file=sys.stderr)
+        return 1
 
-                if class_ == "invalid":
-                    expected_code = ERROR_CODES[expected_error]
-                    if length != expected_code:
-                        print(
-                            f"ERROR: row {row_num} mode={mode}: expected {expected_error} ({expected_code:#x}), got length={length:#x}",
-                            file=sys.stderr,
-                        )
-                        errors += 1
-                    continue
+    errors = 0
+    checked = len(rows)
+    for row in rows:
+        where = f"row {row['row']} mode={row['mode']}"
+        try:
+            if row["class"] == "invalid":
+                code = ERROR_CODES.get(row["error"])
+                if not code:
+                    raise AuditError(f"{where}: invalid error {row['error']!r}")
+                expected = code << 8
+            elif row["class"] == "supported":
+                isa = isa_ids.get(row["isa"])
+                if not isa or not 1 <= (row["length"] or 0) <= 15:
+                    raise AuditError(f"{where}: invalid ISA or length")
+                expected = (isa << 8) | row["length"]
+            else:
+                raise AuditError(f"{where}: unknown class {row['class']!r}")
+            check_public_word(outputs[row["request_id"]], expected, where)
+        except AuditError as error:
+            print(f"ERROR: {error}", file=sys.stderr)
+            errors += 1
 
-                # supported
-                if length >= 0xE0:
-                    print(
-                        f"ERROR: row {row_num} mode={mode}: expected success, got error {length:#x}",
-                        file=sys.stderr,
-                    )
-                    errors += 1
-                    continue
-
-                if expected_len is not None and length != expected_len:
-                    print(
-                        f"ERROR: row {row_num} mode={mode}: expected length {expected_len}, got {length}",
-                        file=sys.stderr,
-                    )
-                    errors += 1
-
-                if mnemonic != expected_mnemonic:
-                    print(
-                        f"ERROR: row {row_num} mode={mode}: expected mnemonic {expected_mnemonic}, got {mnemonic}",
-                        file=sys.stderr,
-                    )
-                    errors += 1
-
-                if ops != expected_ops:
-                    print(
-                        f"ERROR: row {row_num} mode={mode}: expected operands {expected_ops}, got {ops}",
-                        file=sys.stderr,
-                    )
-                    errors += 1
-
-    print(f"Checked {checked} vectors ({CSV_PATH}); errors={errors}; deferred={deferred}")
+    print(f"Checked {checked} vectors ({csv_path}); errors={errors}")
     return 1 if errors else 0
 
 
 if __name__ == "__main__":
-    sys.exit(check_inventory())
+    sys.exit(main())

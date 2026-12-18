@@ -27,6 +27,7 @@ namespace {
 struct Options {
     size_t corpus_bytes = 8 * 1024 * 1024;
     uint32_t iters = 40;
+    bool common = false;
     std::string file_path;                 // --file <path>: load a single raw-bytes file
     std::vector<std::string> fixtures;     // --fixture <name>: load bench/fixtures/<name>.text.bin (repeatable)
 };
@@ -65,7 +66,9 @@ auto ParseOptions(const int argc, char** argv) -> Options
 {
     Options opt;
     for (int i = 1; i < argc; ++i) {
-        if (std::strcmp(argv[i], "--mb") == 0 && i + 1 < argc) {
+        if (std::strcmp(argv[i], "--common") == 0) {
+            opt.common = true;
+        } else if (std::strcmp(argv[i], "--mb") == 0 && i + 1 < argc) {
             const auto mb = static_cast<size_t>(std::strtoull(argv[++i], nullptr, 10));
             if (mb > 0) {
                 opt.corpus_bytes = mb * 1024 * 1024;
@@ -128,17 +131,38 @@ auto BuildCorpus(const size_t min_bytes) -> std::vector<uint8_t>
     return corpus;
 }
 
+// Reproduce the original common-input control byte for byte. Both modes end
+// each 256-byte block on an instruction boundary. In 32-bit mode 48 is DEC.
+auto BuildCommonCorpus(size_t bytes) -> std::vector<uint8_t>
+{
+    static constexpr uint8_t seed[] = {
+        0x90, 0x48, 0x89, 0xd8, 0x01, 0x00, 0xb8, 0x11, 0x22, 0x33, 0x44,
+        0x68, 0x11, 0x22, 0x33, 0x44, 0x0f, 0x10, 0xc1, 0x66, 0x0f, 0x58,
+        0xc1, 0x0f, 0x05, 0xe8, 0x11, 0x22, 0x33, 0x44, 0xe9, 0x11, 0x22,
+        0x33, 0x44, 0xc3, 0xff, 0xc0, 0x83, 0xc0, 0x01, 0x8d, 0x04, 0x10,
+        0x31, 0xc0,
+    };
+    std::vector<uint8_t> corpus(bytes, 0x90);
+    for (size_t block = 0; block + 256 <= bytes; block += 256) {
+        for (size_t i = 0; i < 5; ++i) {
+            std::memcpy(corpus.data() + block + i * sizeof(seed), seed, sizeof(seed));
+        }
+    }
+    return corpus;
+}
+
+template <size_t Bits = 64, bool LengthOnly = false>
 auto RunXendiza(const std::vector<uint8_t>& corpus, const uint32_t iters) -> Result
 {
     Result r;
-    r.name = "xendiza";
+    r.name = LengthOnly ? "length-" + std::to_string(Bits) : "xendiza";
 
     const auto t0 = std::chrono::steady_clock::now();
     for (uint32_t it = 0; it < iters; ++it) {
         size_t off = 0;
         while (off < corpus.size()) {
             auto span = gsl::span<const uint8_t>(corpus.data() + off, corpus.size() - off);
-            const auto di = xendiza::Disasm<64>(span);
+            const auto di = xendiza::Disasm<Bits>(span);
             if (!di.valid()) {
                 ++r.errors;
                 ++off;
@@ -146,7 +170,12 @@ auto RunXendiza(const std::vector<uint8_t>& corpus, const uint32_t iters) -> Res
             }
             ++r.decoded;
             r.checksum += di.length();
-            r.checksum += static_cast<uint64_t>(di.operand_count());
+            if (!LengthOnly && di.is_full()) {
+                r.checksum += static_cast<uint64_t>(di.operand_count());
+                for (uint8_t i = 0; i < di.operand_count(); ++i) {
+                    r.checksum += static_cast<uint64_t>(di.operand(i));
+                }
+            }
             off += di.length();
         }
     }
@@ -266,7 +295,14 @@ int main(int argc, char** argv)
     // Corpus source priority: --file > --fixture (concatenated) > synthetic seed.
     std::vector<uint8_t> corpus;
     std::string corpus_desc;
-    if (!opt.file_path.empty()) {
+    if (opt.common) {
+        if (!opt.file_path.empty() || !opt.fixtures.empty()) {
+            std::cerr << "--common cannot be combined with --file or --fixture\n";
+            return 1;
+        }
+        corpus = BuildCommonCorpus(opt.corpus_bytes);
+        corpus_desc = "common";
+    } else if (!opt.file_path.empty()) {
         corpus = LoadFileBytes(opt.file_path);
         corpus_desc = "file:" + opt.file_path;
         if (corpus.empty()) {
@@ -298,6 +334,16 @@ int main(int argc, char** argv)
     std::cout << "Decoder        | Throughput |    Decode | Stats\n";
     std::cout << "---------------------------------------------------------------\n";
 
+    if (opt.common) {
+        const auto x32 = RunXendiza<32, true>(corpus, opt.iters);
+        const auto x64 = RunXendiza<64, true>(corpus, opt.iters);
+        PrintResult(x32);
+        PrintResult(x64);
+        const auto blocks = x64.bytes_processed / 256;
+        return x32.errors || x64.errors || x32.decoded != blocks * 106
+            || x64.decoded != blocks * 101 || x32.checksum != x32.bytes_processed
+            || x64.checksum != x64.bytes_processed ? 1 : 0;
+    }
     const auto xr = RunXendiza(corpus, opt.iters);
     PrintResult(xr);
 

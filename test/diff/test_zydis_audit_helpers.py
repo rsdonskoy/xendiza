@@ -183,25 +183,28 @@ class HelperIntegrationTests(unittest.TestCase):
         self.assertEqual(results["empty"]["c"]["length"], 0)
         self.assertEqual(results["empty"]["c"]["error"], 0xE1)
         self.assertEqual(results["empty"]["cpp"]["raw"],
-                         0x0000000000000E10)
+                         0x000000000000E100)
         self.assertFalse(results["bad"]["c"]["ok"])
         self.assertFalse(results["bad"]["cpp"]["ok"])
         self.assertEqual(results["bad"]["c"]["length"], 0)
-        self.assertEqual(results["bad"]["c"]["error"], 0xE2)
+        self.assertEqual(results["bad"]["c"]["error"], 0xE1)
         self.assertEqual(results["bad"]["cpp"]["raw"],
-                         0x0000000000000E20)
+                         0x000000000000E100)
         self.assertTrue(results["good"]["c"]["ok"])
         self.assertEqual(results["good"]["c"]["length"], 2)
         self.assertEqual(results["good"]["c"]["error"], 0)
         self.assertEqual(results["good"]["c"]["valid"], True)
         self.assertEqual(results["good"]["c"]["raw"],
-                         0x40000000AA550072)
-        self.assertEqual(results["good"]["c"]["mnemonic"], "ADD")
-        self.assertEqual(results["good"]["c"]["operands"], ["r8", "r8"])
+                         0x8000641A00076F02)
+        self.assertTrue(results["good"]["c"]["is_full"])
+        self.assertEqual(results["good"]["c"]["opcode"], 7)
+        self.assertEqual(results["good"]["c"]["operand_count"], 2)
+        self.assertEqual(results["good"]["c"]["operands"], [0x1A, 0x19])
         self.assertTrue(results["good"]["api_agree"])
-        self.assertFalse(results["evex"]["c"]["ok"])
-        self.assertEqual(results["evex"]["c"]["length"], 0)
-        self.assertEqual(results["evex"]["c"]["error"], 0xE3)
+        self.assertTrue(results["evex"]["c"]["ok"])
+        self.assertEqual(results["evex"]["c"]["length"], 6)
+        self.assertEqual(results["evex"]["c"]["error"], 0)
+        self.assertTrue(results["evex"]["c"]["is_isa_only"])
         self.assertTrue(results["evex"]["api_agree"])
 
     def test_shared_mnemonic_register_and_memory_forms(self) -> None:
@@ -272,10 +275,10 @@ class HelperIntegrationTests(unittest.TestCase):
             CONFIG["harness"], [("five", 32, witness)])["five"]
         classification = classify_form(
             reference, actual["c"], actual["cpp"])
-        # Five operands fit the packed ABI (XENDIZA_MAX_OPERANDS == 5); EVEX
-        # itself is still outside the decoder's scope, so this is "missing".
-        self.assertEqual(classification["outcome"], "missing")
-        self.assertEqual(classification["fields"], ["validity"])
+        # The full tier exposes at most three operand slots, so a five-operand
+        # Zydis definition is not representable as a complete result.
+        self.assertEqual(classification["outcome"], "unrepresentable")
+        self.assertEqual(classification["fields"], ["abi-operand-capacity"])
 
     def test_boundary_negative_probes(self) -> None:
         queries = [

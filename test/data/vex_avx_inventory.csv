@@ -294,12 +294,12 @@ AVX2,both,0F,FB,66,1,0,required,any,any,any,none,reg,0:none,VPSUBQ,ymm;ymm;ymm,4
 AVX2,both,0F,FB,66,1,0,required,any,any,any,none,mem,0:none,VPSUBQ,ymm;ymm;m256,8,C5 F5 FB 05 00 00 00 00,supported,OK,SDM 2B
 AVX,both,0F,DB,66,0,0,required,any,any,any,none,reg,0:none,VPAND,xmm;xmm;xmm,4,C5 F1 DB C2,supported,OK,SDM 2B
 AVX,both,0F,DB,66,0,0,required,any,any,any,none,mem,0:none,VPAND,xmm;xmm;m128,8,C5 F1 DB 05 00 00 00 00,supported,OK,SDM 2B
-AVX,both,0F,DB,66,1,0,required,any,any,any,none,reg,0:none,VPAND,ymm;ymm;ymm,4,C5 F5 DB C2,supported,OK,SDM 2B
-AVX,both,0F,DB,66,1,0,required,any,any,any,none,mem,0:none,VPAND,ymm;ymm;m256,8,C5 F5 DB 05 00 00 00 00,supported,OK,SDM 2B
+AVX2,both,0F,DB,66,1,0,required,any,any,any,none,reg,0:none,VPAND,ymm;ymm;ymm,4,C5 F5 DB C2,supported,OK,SDM 2B
+AVX2,both,0F,DB,66,1,0,required,any,any,any,none,mem,0:none,VPAND,ymm;ymm;m256,8,C5 F5 DB 05 00 00 00 00,supported,OK,SDM 2B
 AVX,both,0F,DF,66,0,0,required,any,any,any,none,reg,0:none,VPANDN,xmm;xmm;xmm,4,C5 F1 DF C2,supported,OK,SDM 2B
 AVX,both,0F,DF,66,0,0,required,any,any,any,none,mem,0:none,VPANDN,xmm;xmm;m128,8,C5 F1 DF 05 00 00 00 00,supported,OK,SDM 2B
-AVX,both,0F,DF,66,1,0,required,any,any,any,none,reg,0:none,VPANDN,ymm;ymm;ymm,4,C5 F5 DF C2,supported,OK,SDM 2B
-AVX,both,0F,DF,66,1,0,required,any,any,any,none,mem,0:none,VPANDN,ymm;ymm;m256,8,C5 F5 DF 05 00 00 00 00,supported,OK,SDM 2B
+AVX2,both,0F,DF,66,1,0,required,any,any,any,none,reg,0:none,VPANDN,ymm;ymm;ymm,4,C5 F5 DF C2,supported,OK,SDM 2B
+AVX2,both,0F,DF,66,1,0,required,any,any,any,none,mem,0:none,VPANDN,ymm;ymm;m256,8,C5 F5 DF 05 00 00 00 00,supported,OK,SDM 2B
 AVX,both,0F,EB,66,0,0,required,any,any,any,none,reg,0:none,VPOR,xmm;xmm;xmm,4,C5 F1 EB C2,supported,OK,SDM 2B
 AVX,both,0F,EB,66,0,0,required,any,any,any,none,mem,0:none,VPOR,xmm;xmm;m128,8,C5 F1 EB 05 00 00 00 00,supported,OK,SDM 2B
 AVX2,both,0F,EB,66,1,0,required,any,any,any,none,reg,0:none,VPOR,ymm;ymm;ymm,4,C5 F5 EB C2,supported,OK,SDM 2B
@@ -578,10 +578,10 @@ AVX2,both,0F38,40,66,1,0,required,any,any,any,none,reg,0:none,VPMULLD,ymm;ymm;ym
 AVX2,both,0F38,40,66,1,0,required,any,any,any,none,mem,0:none,VPMULLD,ymm;ymm;m256,9,C4 E2 75 40 05 00 00 00 00,supported,OK,SDM 2B
 AVX,both,0F38,41,66,0,0,reserved,any,any,any,none,reg,0:none,VPHMINPOSUW,xmm;xmm,5,C4 E2 79 41 C2,supported,OK,SDM 2B
 AVX2,both,0F38,18,66,0,0,reserved,any,any,any,none,reg,0:none,VBROADCASTSS,xmm;xmm,5,C4 E2 79 18 C2,supported,OK,SDM 2B
-AVX2,both,0F38,18,66,0,0,reserved,any,any,any,none,mem,0:none,VBROADCASTSS,xmm;m32,9,C4 E2 79 18 05 00 00 00 00,supported,OK,SDM 2B
+AVX,both,0F38,18,66,0,0,reserved,any,any,any,none,mem,0:none,VBROADCASTSS,xmm;m32,9,C4 E2 79 18 05 00 00 00 00,supported,OK,SDM 2B
 AVX2,both,0F38,18,66,1,0,reserved,any,any,any,none,reg,0:none,VBROADCASTSS,ymm;xmm,5,C4 E2 7D 18 C2,supported,OK,SDM 2B
-AVX2,both,0F38,18,66,1,0,reserved,any,any,any,none,mem,0:none,VBROADCASTSS,ymm;m32,9,C4 E2 7D 18 05 00 00 00 00,supported,OK,SDM 2B
-AVX2,both,0F38,19,66,1,0,reserved,any,any,any,none,mem,0:none,VBROADCASTSD,ymm;m64,9,C4 E2 7D 19 05 00 00 00 00,supported,OK,SDM 2B
+AVX,both,0F38,18,66,1,0,reserved,any,any,any,none,mem,0:none,VBROADCASTSS,ymm;m32,9,C4 E2 7D 18 05 00 00 00 00,supported,OK,SDM 2B
+AVX,both,0F38,19,66,1,0,reserved,any,any,any,none,mem,0:none,VBROADCASTSD,ymm;m64,9,C4 E2 7D 19 05 00 00 00 00,supported,OK,SDM 2B
 AVX2,both,0F38,19,66,1,0,reserved,any,any,any,none,reg,0:none,VBROADCASTSD,ymm;xmm,5,C4 E2 7D 19 C2,supported,OK,SDM 2B
 AVX2,both,0F38,58,66,0,0,reserved,any,any,any,none,reg,0:none,VPBROADCASTD,xmm;xmm,5,C4 E2 79 58 C2,supported,OK,SDM 2B
 AVX2,both,0F38,58,66,0,0,reserved,any,any,any,none,mem,0:none,VPBROADCASTD,xmm;m32,9,C4 E2 79 58 05 00 00 00 00,supported,OK,SDM 2B
@@ -614,8 +614,8 @@ AVX2,both,0F38,47,66,0,0,required,any,any,any,none,reg,0:none,VPSLLVD,xmm;xmm;xm
 AVX2,both,0F38,47,66,0,0,required,any,any,any,none,mem,0:none,VPSLLVD,xmm;xmm;m128,9,C4 E2 71 47 05 00 00 00 00,supported,OK,SDM 2B
 AVX2,both,0F38,47,66,1,0,required,any,any,any,none,reg,0:none,VPSLLVD,ymm;ymm;ymm,5,C4 E2 75 47 C2,supported,OK,SDM 2B
 AVX2,both,0F38,47,66,1,0,required,any,any,any,none,mem,0:none,VPSLLVD,ymm;ymm;m256,9,C4 E2 75 47 05 00 00 00 00,supported,OK,SDM 2B
-AVX2,both,0F3A,06,66,1,0,required,any,any,any,none,reg,1:imm8,VPERM2F128,ymm;ymm;ymm;imm8,6,C4 E3 75 06 C2 00,supported,OK,SDM 2B
-AVX2,both,0F3A,06,66,1,0,required,any,any,any,none,mem,1:imm8,VPERM2F128,ymm;ymm;m256;imm8,10,C4 E3 75 06 05 00 00 00 00 00,supported,OK,SDM 2B
+AVX,both,0F3A,06,66,1,0,required,any,any,any,none,reg,1:imm8,VPERM2F128,ymm;ymm;ymm;imm8,6,C4 E3 75 06 C2 00,supported,OK,SDM 2B
+AVX,both,0F3A,06,66,1,0,required,any,any,any,none,mem,1:imm8,VPERM2F128,ymm;ymm;m256;imm8,10,C4 E3 75 06 05 00 00 00 00 00,supported,OK,SDM 2B
 AVX,both,0F3A,08,66,0,0,reserved,any,any,any,none,reg,1:imm8,VROUNDPS,xmm;xmm;imm8,6,C4 E3 79 08 C2 00,supported,OK,SDM 2B
 AVX,both,0F3A,08,66,0,0,reserved,any,any,any,none,mem,1:imm8,VROUNDPS,xmm;m128;imm8,10,C4 E3 79 08 05 00 00 00 00 00,supported,OK,SDM 2B
 AVX,both,0F3A,08,66,1,0,reserved,any,any,any,none,reg,1:imm8,VROUNDPS,ymm;ymm;imm8,6,C4 E3 7D 08 C2 00,supported,OK,SDM 2B
@@ -642,12 +642,12 @@ AVX2,both,0F3A,0E,66,1,0,required,any,any,any,none,reg,1:imm8,VPBLENDW,ymm;ymm;y
 AVX2,both,0F3A,0E,66,1,0,required,any,any,any,none,mem,1:imm8,VPBLENDW,ymm;ymm;m256;imm8,10,C4 E3 75 0E 05 00 00 00 00 00,supported,OK,SDM 2B
 AVX,both,0F3A,0F,66,0,0,required,any,any,any,none,reg,1:imm8,VPALIGNR,xmm;xmm;xmm;imm8,6,C4 E3 71 0F C2 00,supported,OK,SDM 2B
 AVX,both,0F3A,0F,66,0,0,required,any,any,any,none,mem,1:imm8,VPALIGNR,xmm;xmm;m128;imm8,10,C4 E3 71 0F 05 00 00 00 00 00,supported,OK,SDM 2B
-AVX,both,0F3A,0F,66,1,0,required,any,any,any,none,reg,1:imm8,VPALIGNR,ymm;ymm;ymm;imm8,6,C4 E3 75 0F C2 00,supported,OK,SDM 2B
-AVX,both,0F3A,0F,66,1,0,required,any,any,any,none,mem,1:imm8,VPALIGNR,ymm;ymm;m256;imm8,10,C4 E3 75 0F 05 00 00 00 00 00,supported,OK,SDM 2B
-AVX2,both,0F3A,19,66,1,0,reserved,any,any,any,none,reg,1:imm8,VEXTRACTF128,xmm;ymm;imm8,6,C4 E3 7D 19 C2 00,supported,OK,SDM 2B
-AVX2,both,0F3A,19,66,1,0,reserved,any,any,any,none,mem,1:imm8,VEXTRACTF128,m128;ymm;imm8,10,C4 E3 7D 19 05 00 00 00 00 00,supported,OK,SDM 2B
-AVX2,both,0F3A,18,66,1,0,required,any,any,any,none,reg,1:imm8,VINSERTF128,ymm;ymm;xmm;imm8,6,C4 E3 75 18 C2 00,supported,OK,SDM 2B
-AVX2,both,0F3A,18,66,1,0,required,any,any,any,none,mem,1:imm8,VINSERTF128,ymm;ymm;m128;imm8,10,C4 E3 75 18 05 00 00 00 00 00,supported,OK,SDM 2B
+AVX2,both,0F3A,0F,66,1,0,required,any,any,any,none,reg,1:imm8,VPALIGNR,ymm;ymm;ymm;imm8,6,C4 E3 75 0F C2 00,supported,OK,SDM 2B
+AVX2,both,0F3A,0F,66,1,0,required,any,any,any,none,mem,1:imm8,VPALIGNR,ymm;ymm;m256;imm8,10,C4 E3 75 0F 05 00 00 00 00 00,supported,OK,SDM 2B
+AVX,both,0F3A,19,66,1,0,reserved,any,any,any,none,reg,1:imm8,VEXTRACTF128,xmm;ymm;imm8,6,C4 E3 7D 19 C2 00,supported,OK,SDM 2B
+AVX,both,0F3A,19,66,1,0,reserved,any,any,any,none,mem,1:imm8,VEXTRACTF128,m128;ymm;imm8,10,C4 E3 7D 19 05 00 00 00 00 00,supported,OK,SDM 2B
+AVX,both,0F3A,18,66,1,0,required,any,any,any,none,reg,1:imm8,VINSERTF128,ymm;ymm;xmm;imm8,6,C4 E3 75 18 C2 00,supported,OK,SDM 2B
+AVX,both,0F3A,18,66,1,0,required,any,any,any,none,mem,1:imm8,VINSERTF128,ymm;ymm;m128;imm8,10,C4 E3 75 18 05 00 00 00 00 00,supported,OK,SDM 2B
 AVX,both,0F3A,40,66,0,0,required,any,any,any,none,reg,1:imm8,VDPPS,xmm;xmm;xmm;imm8,6,C4 E3 71 40 C2 00,supported,OK,SDM 2B
 AVX,both,0F3A,40,66,0,0,required,any,any,any,none,mem,1:imm8,VDPPS,xmm;xmm;m128;imm8,10,C4 E3 71 40 05 00 00 00 00 00,supported,OK,SDM 2B
 AVX,both,0F3A,40,66,1,0,required,any,any,any,none,reg,1:imm8,VDPPS,ymm;ymm;ymm;imm8,6,C4 E3 75 40 C2 00,supported,OK,SDM 2B
@@ -656,8 +656,8 @@ AVX,both,0F3A,41,66,0,0,required,any,any,any,none,reg,1:imm8,VDPPD,xmm;xmm;xmm;i
 AVX,both,0F3A,41,66,0,0,required,any,any,any,none,mem,1:imm8,VDPPD,xmm;xmm;m128;imm8,10,C4 E3 71 41 05 00 00 00 00 00,supported,OK,SDM 2B
 AVX,both,0F3A,42,66,0,0,required,any,any,any,none,reg,1:imm8,VMPSADBW,xmm;xmm;xmm;imm8,6,C4 E3 71 42 C2 00,supported,OK,SDM 2B
 AVX,both,0F3A,42,66,0,0,required,any,any,any,none,mem,1:imm8,VMPSADBW,xmm;xmm;m128;imm8,10,C4 E3 71 42 05 00 00 00 00 00,supported,OK,SDM 2B
-AVX,both,0F3A,42,66,1,0,required,any,any,any,none,reg,1:imm8,VMPSADBW,ymm;ymm;ymm;imm8,6,C4 E3 75 42 C2 00,supported,OK,SDM 2B
-AVX,both,0F3A,42,66,1,0,required,any,any,any,none,mem,1:imm8,VMPSADBW,ymm;ymm;m256;imm8,10,C4 E3 75 42 05 00 00 00 00 00,supported,OK,SDM 2B
+AVX2,both,0F3A,42,66,1,0,required,any,any,any,none,reg,1:imm8,VMPSADBW,ymm;ymm;ymm;imm8,6,C4 E3 75 42 C2 00,supported,OK,SDM 2B
+AVX2,both,0F3A,42,66,1,0,required,any,any,any,none,mem,1:imm8,VMPSADBW,ymm;ymm;m256;imm8,10,C4 E3 75 42 05 00 00 00 00 00,supported,OK,SDM 2B
 AVX,both,0F3A,4A,66,0,0,required,any,any,any,none,reg,1:is4,VBLENDVPS,xmm;xmm;xmm;xmm,6,C4 E3 71 4A C2 20,supported,OK,SDM 2B
 AVX,both,0F3A,4A,66,0,0,required,any,any,any,none,mem,1:is4,VBLENDVPS,xmm;xmm;m128;xmm,10,C4 E3 71 4A 05 20 00 00 00 00,supported,OK,SDM 2B
 AVX,both,0F3A,4A,66,1,0,required,any,any,any,none,reg,1:is4,VBLENDVPS,ymm;ymm;ymm;ymm,6,C4 E3 75 4A C2 20,supported,OK,SDM 2B
@@ -674,37 +674,37 @@ AVX2,both,0F3A,00,66,1,1,reserved,any,any,any,none,reg,1:imm8,VPERMQ,ymm;ymm;imm
 AVX2,both,0F3A,00,66,1,1,reserved,any,any,any,none,mem,1:imm8,VPERMQ,ymm;m256;imm8,10,C4 E3 FD 00 05 00 00 00 00 00,supported,OK,SDM 2B
 AVX2,both,0F3A,01,66,1,1,reserved,any,any,any,none,reg,1:imm8,VPERMPD,ymm;ymm;imm8,6,C4 E3 FD 01 C2 00,supported,OK,SDM 2B
 AVX2,both,0F3A,01,66,1,1,reserved,any,any,any,none,mem,1:imm8,VPERMPD,ymm;m256;imm8,10,C4 E3 FD 01 05 00 00 00 00 00,supported,OK,SDM 2B
-AVX2,both,0F38,90,66,0,0,required,any,any,any,none,mem,0:none,VPGATHERDD,xmm;m32_vsib;xmm,10,C4 E2 71 90 04 15 00 00 00 00,supported,OK,SDM 2B 5-263
+AVX2GATHER,both,0F38,90,66,0,0,required,any,any,any,none,mem,0:none,VPGATHERDD,xmm;m32_vsib;xmm,10,C4 E2 71 90 04 15 00 00 00 00,supported,OK,SDM 2B 5-263
 AVX2,both,0F38,90,66,0,0,required,any,any,any,none,reg,0:none,VPGATHERDD,xmm;m32_vsib;xmm,,C4 E2 71 90 C0,invalid,UNDEFINED_INSTRUCTION,SDM 2B 5-263
-AVX2,both,0F38,90,66,0,1,required,any,any,any,none,mem,0:none,VPGATHERDQ,xmm;m64_vsib;xmm,10,C4 E2 F1 90 04 15 00 00 00 00,supported,OK,SDM 2B 5-263
+AVX2GATHER,both,0F38,90,66,0,1,required,any,any,any,none,mem,0:none,VPGATHERDQ,xmm;m64_vsib;xmm,10,C4 E2 F1 90 04 15 00 00 00 00,supported,OK,SDM 2B 5-263
 AVX2,both,0F38,90,66,0,1,required,any,any,any,none,reg,0:none,VPGATHERDQ,xmm;m64_vsib;xmm,,C4 E2 F1 90 C0,invalid,UNDEFINED_INSTRUCTION,SDM 2B 5-263
-AVX2,both,0F38,90,66,1,0,required,any,any,any,none,mem,0:none,VPGATHERDD,ymm;m32_vsib;ymm,10,C4 E2 75 90 04 15 00 00 00 00,supported,OK,SDM 2B 5-263
+AVX2GATHER,both,0F38,90,66,1,0,required,any,any,any,none,mem,0:none,VPGATHERDD,ymm;m32_vsib;ymm,10,C4 E2 75 90 04 15 00 00 00 00,supported,OK,SDM 2B 5-263
 AVX2,both,0F38,90,66,1,0,required,any,any,any,none,reg,0:none,VPGATHERDD,ymm;m32_vsib;ymm,,C4 E2 75 90 C0,invalid,UNDEFINED_INSTRUCTION,SDM 2B 5-263
-AVX2,both,0F38,90,66,1,1,required,any,any,any,none,mem,0:none,VPGATHERDQ,ymm;m64_vsib;ymm,10,C4 E2 F5 90 04 15 00 00 00 00,supported,OK,SDM 2B 5-263
+AVX2GATHER,both,0F38,90,66,1,1,required,any,any,any,none,mem,0:none,VPGATHERDQ,ymm;m64_vsib;ymm,10,C4 E2 F5 90 04 15 00 00 00 00,supported,OK,SDM 2B 5-263
 AVX2,both,0F38,90,66,1,1,required,any,any,any,none,reg,0:none,VPGATHERDQ,ymm;m64_vsib;ymm,,C4 E2 F5 90 C0,invalid,UNDEFINED_INSTRUCTION,SDM 2B 5-263
-AVX2,both,0F38,91,66,0,0,required,any,any,any,none,mem,0:none,VPGATHERQD,xmm;m32_vsib;xmm,10,C4 E2 71 91 04 15 00 00 00 00,supported,OK,SDM 2B 5-263
+AVX2GATHER,both,0F38,91,66,0,0,required,any,any,any,none,mem,0:none,VPGATHERQD,xmm;m32_vsib;xmm,10,C4 E2 71 91 04 15 00 00 00 00,supported,OK,SDM 2B 5-263
 AVX2,both,0F38,91,66,0,0,required,any,any,any,none,reg,0:none,VPGATHERQD,xmm;m32_vsib;xmm,,C4 E2 71 91 C0,invalid,UNDEFINED_INSTRUCTION,SDM 2B 5-263
-AVX2,both,0F38,91,66,0,1,required,any,any,any,none,mem,0:none,VPGATHERQQ,xmm;m64_vsib;xmm,10,C4 E2 F1 91 04 15 00 00 00 00,supported,OK,SDM 2B 5-263
+AVX2GATHER,both,0F38,91,66,0,1,required,any,any,any,none,mem,0:none,VPGATHERQQ,xmm;m64_vsib;xmm,10,C4 E2 F1 91 04 15 00 00 00 00,supported,OK,SDM 2B 5-263
 AVX2,both,0F38,91,66,0,1,required,any,any,any,none,reg,0:none,VPGATHERQQ,xmm;m64_vsib;xmm,,C4 E2 F1 91 C0,invalid,UNDEFINED_INSTRUCTION,SDM 2B 5-263
-AVX2,both,0F38,91,66,1,0,required,any,any,any,none,mem,0:none,VPGATHERQD,xmm;m32_vsib;xmm,10,C4 E2 75 91 04 15 00 00 00 00,supported,OK,SDM 2B 5-263
+AVX2GATHER,both,0F38,91,66,1,0,required,any,any,any,none,mem,0:none,VPGATHERQD,xmm;m32_vsib;xmm,10,C4 E2 75 91 04 15 00 00 00 00,supported,OK,SDM 2B 5-263
 AVX2,both,0F38,91,66,1,0,required,any,any,any,none,reg,0:none,VPGATHERQD,xmm;m32_vsib;xmm,,C4 E2 75 91 C0,invalid,UNDEFINED_INSTRUCTION,SDM 2B 5-263
-AVX2,both,0F38,91,66,1,1,required,any,any,any,none,mem,0:none,VPGATHERQQ,ymm;m64_vsib;ymm,10,C4 E2 F5 91 04 15 00 00 00 00,supported,OK,SDM 2B 5-263
+AVX2GATHER,both,0F38,91,66,1,1,required,any,any,any,none,mem,0:none,VPGATHERQQ,ymm;m64_vsib;ymm,10,C4 E2 F5 91 04 15 00 00 00 00,supported,OK,SDM 2B 5-263
 AVX2,both,0F38,91,66,1,1,required,any,any,any,none,reg,0:none,VPGATHERQQ,ymm;m64_vsib;ymm,,C4 E2 F5 91 C0,invalid,UNDEFINED_INSTRUCTION,SDM 2B 5-263
-AVX2,both,0F38,92,66,0,0,required,any,any,any,none,mem,0:none,VGATHERDPS,xmm;m32_vsib;xmm,10,C4 E2 71 92 04 15 00 00 00 00,supported,OK,SDM 2B 5-263
+AVX2GATHER,both,0F38,92,66,0,0,required,any,any,any,none,mem,0:none,VGATHERDPS,xmm;m32_vsib;xmm,10,C4 E2 71 92 04 15 00 00 00 00,supported,OK,SDM 2B 5-263
 AVX2,both,0F38,92,66,0,0,required,any,any,any,none,reg,0:none,VGATHERDPS,xmm;m32_vsib;xmm,,C4 E2 71 92 C0,invalid,UNDEFINED_INSTRUCTION,SDM 2B 5-263
-AVX2,both,0F38,92,66,0,1,required,any,any,any,none,mem,0:none,VGATHERDPD,xmm;m64_vsib;xmm,10,C4 E2 F1 92 04 15 00 00 00 00,supported,OK,SDM 2B 5-263
+AVX2GATHER,both,0F38,92,66,0,1,required,any,any,any,none,mem,0:none,VGATHERDPD,xmm;m64_vsib;xmm,10,C4 E2 F1 92 04 15 00 00 00 00,supported,OK,SDM 2B 5-263
 AVX2,both,0F38,92,66,0,1,required,any,any,any,none,reg,0:none,VGATHERDPD,xmm;m64_vsib;xmm,,C4 E2 F1 92 C0,invalid,UNDEFINED_INSTRUCTION,SDM 2B 5-263
-AVX2,both,0F38,92,66,1,0,required,any,any,any,none,mem,0:none,VGATHERDPS,ymm;m32_vsib;ymm,10,C4 E2 75 92 04 15 00 00 00 00,supported,OK,SDM 2B 5-263
+AVX2GATHER,both,0F38,92,66,1,0,required,any,any,any,none,mem,0:none,VGATHERDPS,ymm;m32_vsib;ymm,10,C4 E2 75 92 04 15 00 00 00 00,supported,OK,SDM 2B 5-263
 AVX2,both,0F38,92,66,1,0,required,any,any,any,none,reg,0:none,VGATHERDPS,ymm;m32_vsib;ymm,,C4 E2 75 92 C0,invalid,UNDEFINED_INSTRUCTION,SDM 2B 5-263
-AVX2,both,0F38,92,66,1,1,required,any,any,any,none,mem,0:none,VGATHERDPD,ymm;m64_vsib;ymm,10,C4 E2 F5 92 04 15 00 00 00 00,supported,OK,SDM 2B 5-263
+AVX2GATHER,both,0F38,92,66,1,1,required,any,any,any,none,mem,0:none,VGATHERDPD,ymm;m64_vsib;ymm,10,C4 E2 F5 92 04 15 00 00 00 00,supported,OK,SDM 2B 5-263
 AVX2,both,0F38,92,66,1,1,required,any,any,any,none,reg,0:none,VGATHERDPD,ymm;m64_vsib;ymm,,C4 E2 F5 92 C0,invalid,UNDEFINED_INSTRUCTION,SDM 2B 5-263
-AVX2,both,0F38,93,66,0,0,required,any,any,any,none,mem,0:none,VGATHERQPS,xmm;m32_vsib;xmm,10,C4 E2 71 93 04 15 00 00 00 00,supported,OK,SDM 2B 5-263
+AVX2GATHER,both,0F38,93,66,0,0,required,any,any,any,none,mem,0:none,VGATHERQPS,xmm;m32_vsib;xmm,10,C4 E2 71 93 04 15 00 00 00 00,supported,OK,SDM 2B 5-263
 AVX2,both,0F38,93,66,0,0,required,any,any,any,none,reg,0:none,VGATHERQPS,xmm;m32_vsib;xmm,,C4 E2 71 93 C0,invalid,UNDEFINED_INSTRUCTION,SDM 2B 5-263
-AVX2,both,0F38,93,66,0,1,required,any,any,any,none,mem,0:none,VGATHERQPD,xmm;m64_vsib;xmm,10,C4 E2 F1 93 04 15 00 00 00 00,supported,OK,SDM 2B 5-263
+AVX2GATHER,both,0F38,93,66,0,1,required,any,any,any,none,mem,0:none,VGATHERQPD,xmm;m64_vsib;xmm,10,C4 E2 F1 93 04 15 00 00 00 00,supported,OK,SDM 2B 5-263
 AVX2,both,0F38,93,66,0,1,required,any,any,any,none,reg,0:none,VGATHERQPD,xmm;m64_vsib;xmm,,C4 E2 F1 93 C0,invalid,UNDEFINED_INSTRUCTION,SDM 2B 5-263
-AVX2,both,0F38,93,66,1,0,required,any,any,any,none,mem,0:none,VGATHERQPS,xmm;m32_vsib;xmm,10,C4 E2 75 93 04 15 00 00 00 00,supported,OK,SDM 2B 5-263
+AVX2GATHER,both,0F38,93,66,1,0,required,any,any,any,none,mem,0:none,VGATHERQPS,xmm;m32_vsib;xmm,10,C4 E2 75 93 04 15 00 00 00 00,supported,OK,SDM 2B 5-263
 AVX2,both,0F38,93,66,1,0,required,any,any,any,none,reg,0:none,VGATHERQPS,xmm;m32_vsib;xmm,,C4 E2 75 93 C0,invalid,UNDEFINED_INSTRUCTION,SDM 2B 5-263
-AVX2,both,0F38,93,66,1,1,required,any,any,any,none,mem,0:none,VGATHERQPD,ymm;m64_vsib;ymm,10,C4 E2 F5 93 04 15 00 00 00 00,supported,OK,SDM 2B 5-263
+AVX2GATHER,both,0F38,93,66,1,1,required,any,any,any,none,mem,0:none,VGATHERQPD,ymm;m64_vsib;ymm,10,C4 E2 F5 93 04 15 00 00 00 00,supported,OK,SDM 2B 5-263
 AVX2,both,0F38,93,66,1,1,required,any,any,any,none,reg,0:none,VGATHERQPD,ymm;m64_vsib;ymm,,C4 E2 F5 93 C0,invalid,UNDEFINED_INSTRUCTION,SDM 2B 5-263
 AVX2,both,0F38,90,66,0,0,required,any,any,any,none,mem,0:none,VPGATHERDD,xmm;m32_vsib;xmm,,C4 E2 71 90 05 00 00 00 00,invalid,UNDEFINED_INSTRUCTION,SDM 2B 5-263
 AVX2,32,0F38,90,66,0,0,required,any,any,any,67,mem,0:none,VPGATHERDD,xmm;m32_vsib;xmm,,67 C4 E2 71 90 04 15 00 00 00 00,invalid,UNDEFINED_INSTRUCTION,SDM 2B 5-263
@@ -740,8 +740,8 @@ AVX2,both,0F38,46,66,1,0,required,any,any,any,none,reg,0:none,VPSRAVD,ymm;ymm;ym
 AVX2,both,0F38,46,66,1,0,required,any,any,any,none,mem,0:none,VPSRAVD,ymm;ymm;m256,9,C4 E2 75 46 05 00 00 00 00,supported,OK,SDM 2B
 AVX,both,0F,77,none,LIG,WIG,reserved,any,any,any,none,none,0:none,VZEROUPPER,,,C5 F0 77,invalid,UNDEFINED_INSTRUCTION,SDM 2B 5-559
 AVX,both,0F,77,none,LIG,WIG,reserved,any,any,any,none,none,0:none,VZEROALL,,,C5 F4 77,invalid,UNDEFINED_INSTRUCTION,SDM 2B 5-559
-AVX2,64,0F38,90,66,0,0,required,any,0,any,none,mem,0:none,VPGATHERDD,xmm;m32_vsib;xmm,10,C4 82 71 90 04 25 00 00 00 00,supported,OK,SDM 2B 5-263
-AVX2,both,0F38,90,66,0,0,required,any,1,any,none,mem,0:none,VPGATHERDD,xmm;m32_vsib;xmm,,C4 E2 71 90 04 25 00 00 00 00,invalid,UNDEFINED_INSTRUCTION,SDM 2B 5-263
+AVX2GATHER,64,0F38,90,66,0,0,required,any,0,any,none,mem,0:none,VPGATHERDD,xmm;m32_vsib;xmm,10,C4 82 71 90 04 25 00 00 00 00,supported,OK,SDM 2B 5-263
+AVX2GATHER,both,0F38,90,66,0,0,required,any,1,any,none,mem,0:none,VPGATHERDD,xmm;m32_vsib;xmm,10,C4 E2 71 90 04 25 00 00 00 00,supported,OK,SDM 2B 5-263
 # Supplemental SDM form coverage: groups, W subforms, and mode restrictions,,,,,,,,,,,,,,,,,,,,
 AVX,both,0F,71,66,0,0,reserved,any,any,any,none,reg,1:imm8,VPSRLW,xmm;xmm;imm8,6,C4 E1 79 71 D1 1B,supported,OK,SDM 2B
 AVX2,both,0F,71,66,1,0,reserved,any,any,any,none,reg,1:imm8,VPSRLW,ymm;ymm;imm8,6,C4 E1 7D 71 D1 1B,supported,OK,SDM 2B
@@ -782,24 +782,24 @@ AVX,64,0F,6E,66,0,1,reserved,any,any,any,none,reg,0:none,VMOVQ,xmm;r64,5,C4 E1 F
 AVX,64,0F,6E,66,0,1,reserved,any,any,any,none,mem,0:none,VMOVQ,xmm;m64,9,C4 E1 F9 6E 05 00 00 00 00,supported,OK,SDM 2B VMOVD Q
 AVX,64,0F,7E,66,0,1,reserved,any,any,any,none,reg,0:none,VMOVQ,r64;xmm,5,C4 E1 F9 7E C2,supported,OK,SDM 2B VMOVD Q
 AVX,64,0F,7E,66,0,1,reserved,any,any,any,none,mem,0:none,VMOVQ,m64;xmm,9,C4 E1 F9 7E 05 00 00 00 00,supported,OK,SDM 2B VMOVD Q
-AVX,32,0F,6E,66,0,1,reserved,any,any,any,none,reg,0:none,,,,C4 E1 F9 6E C2,invalid,UNDEFINED_INSTRUCTION,SDM 2B VMOVD Q
-AVX,32,0F,7E,66,0,1,reserved,any,any,any,none,mem,0:none,,,,C4 E1 F9 7E 05 00 00 00 00,invalid,UNDEFINED_INSTRUCTION,SDM 2B VMOVD Q
+AVX,32,0F,6E,66,0,1,reserved,any,any,any,none,reg,0:none,,,5,C4 E1 F9 6E C2,supported,OK,SDM 2B VMOVD Q
+AVX,32,0F,7E,66,0,1,reserved,any,any,any,none,mem,0:none,,,9,C4 E1 F9 7E 05 00 00 00 00,supported,OK,SDM 2B VMOVD Q
 AVX,both,0F,2A,F2,0,0,required,any,any,any,none,reg,0:none,VCVTSI2SS,xmm;xmm;r32,5,C4 E1 72 2A C2,supported,OK,SDM 2B
 AVX,64,0F,2A,F2,0,1,required,any,any,any,none,reg,0:none,VCVTSI2SS,xmm;xmm;r64,5,C4 E1 F2 2A C2,supported,OK,SDM 2B
-AVX,32,0F,2A,F2,0,1,required,any,any,any,none,reg,0:none,,,,C4 E1 F2 2A C2,invalid,UNDEFINED_INSTRUCTION,SDM 2B
+AVX,32,0F,2A,F2,0,1,required,any,any,any,none,reg,0:none,,,5,C4 E1 F2 2A C2,supported,OK,SDM 2B
 AVX,both,0F,2A,F3,0,0,required,any,any,any,none,mem,0:none,VCVTSI2SD,xmm;xmm;m32,9,C4 E1 73 2A 05 00 00 00 00,supported,OK,SDM 2B
 AVX,64,0F,2A,F3,0,1,required,any,any,any,none,mem,0:none,VCVTSI2SD,xmm;xmm;m64,9,C4 E1 F3 2A 05 00 00 00 00,supported,OK,SDM 2B
 AVX,both,0F,2C,F2,0,0,reserved,any,any,any,none,reg,0:none,VCVTTSS2SI,r32;xmm,5,C4 E1 7A 2C C2,supported,OK,SDM 2B
 AVX,64,0F,2C,F2,0,1,reserved,any,any,any,none,reg,0:none,VCVTTSS2SI,r64;xmm,5,C4 E1 FA 2C C2,supported,OK,SDM 2B
-AVX,32,0F,2C,F2,0,1,reserved,any,any,any,none,reg,0:none,,,,C4 E1 FA 2C C2,invalid,UNDEFINED_INSTRUCTION,SDM 2B
+AVX,32,0F,2C,F2,0,1,reserved,any,any,any,none,reg,0:none,,,5,C4 E1 FA 2C C2,supported,OK,SDM 2B
 AVX,both,0F,2D,F3,0,0,reserved,any,any,any,none,mem,0:none,VCVTSD2SI,r32;m64,9,C4 E1 7B 2D 05 00 00 00 00,supported,OK,SDM 2B
 AVX,64,0F,2D,F3,0,1,reserved,any,any,any,none,mem,0:none,VCVTSD2SI,r64;m64,9,C4 E1 FB 2D 05 00 00 00 00,supported,OK,SDM 2B
 AVX,both,0F3A,16,66,0,0,reserved,any,any,any,none,reg,1:imm8,VPEXTRD,r32;xmm;imm8,6,C4 E3 79 16 C2 03,supported,OK,SDM 2B
 AVX,64,0F3A,16,66,0,1,reserved,any,any,any,none,reg,1:imm8,VPEXTRQ,r64;xmm;imm8,6,C4 E3 F9 16 C2 03,supported,OK,SDM 2B
-AVX,32,0F3A,16,66,0,1,reserved,any,any,any,none,reg,1:imm8,,,,C4 E3 F9 16 C2 03,invalid,UNDEFINED_INSTRUCTION,SDM 2B
+AVX,32,0F3A,16,66,0,1,reserved,any,any,any,none,reg,1:imm8,,,6,C4 E3 F9 16 C2 03,supported,OK,SDM 2B
 AVX,both,0F3A,22,66,0,0,required,any,any,any,none,reg,1:imm8,VPINSRD,xmm;xmm;r32;imm8,6,C4 E3 71 22 C2 03,supported,OK,SDM 2B
 AVX,64,0F3A,22,66,0,1,required,any,any,any,none,reg,1:imm8,VPINSRQ,xmm;xmm;r64;imm8,6,C4 E3 F1 22 C2 03,supported,OK,SDM 2B
-AVX,32,0F3A,22,66,0,1,required,any,any,any,none,reg,1:imm8,,,,C4 E3 F1 22 C2 03,invalid,UNDEFINED_INSTRUCTION,SDM 2B
+AVX,32,0F3A,22,66,0,1,required,any,any,any,none,reg,1:imm8,,,6,C4 E3 F1 22 C2 03,supported,OK,SDM 2B
 AVX,both,0F,12,none,0,0,required,any,any,any,none,reg,0:none,VMOVHLPS,xmm;xmm;xmm,4,C5 F0 12 C2,supported,OK,SDM 2B
 AVX,both,0F,12,none,0,0,required,any,any,any,none,mem,0:none,VMOVLPS,xmm;xmm;m64,8,C5 F0 12 05 00 00 00 00,supported,OK,SDM 2B
 AVX,both,0F,16,none,0,0,required,any,any,any,none,reg,0:none,VMOVLHPS,xmm;xmm;xmm,4,C5 F0 16 C2,supported,OK,SDM 2B
@@ -820,6 +820,6 @@ AVX,both,0F3A,63,66,0,0,reserved,any,any,any,none,reg,1:imm8,VPCMPISTRI,xmm;xmm;
 AVX2,both,0F3A,38,66,1,0,required,any,any,any,none,reg,1:imm8,VINSERTI128,ymm;ymm;xmm;imm8,6,C4 E3 75 38 C2 01,supported,OK,SDM 2B
 AVX2,both,0F3A,39,66,1,0,reserved,any,any,any,none,mem,1:imm8,VEXTRACTI128,m128;ymm;imm8,10,C4 E3 7D 39 05 00 00 00 00 01,supported,OK,SDM 2B
 AVX2,both,0F3A,46,66,1,0,required,any,any,any,none,reg,1:imm8,VPERM2I128,ymm;ymm;ymm;imm8,6,C4 E3 75 46 C2 01,supported,OK,SDM 2B
-AVX,both,0F,71,66,0,0,nonreserved,any,any,any,none,reg,1:imm8,,,,C4 E1 01 71 D1 1B,invalid,UNDEFINED_INSTRUCTION,SDM 2B group 71 vvvv reserved
-AVX,both,0F,72,66,0,0,nonreserved,any,any,any,none,reg,1:imm8,,,,C4 E1 01 72 E1 1B,invalid,UNDEFINED_INSTRUCTION,SDM 2B group 72 vvvv reserved
-AVX,both,0F,73,66,0,0,nonreserved,any,any,any,none,reg,1:imm8,,,,C4 E1 01 73 F9 1B,invalid,UNDEFINED_INSTRUCTION,SDM 2B group 73 vvvv reserved
+AVX,both,0F,71,66,0,0,nonreserved,any,any,any,none,reg,1:imm8,,,6,C4 E1 01 71 D1 1B,supported,OK,SDM 2B group 71 vvvv reserved
+AVX,both,0F,72,66,0,0,nonreserved,any,any,any,none,reg,1:imm8,,,6,C4 E1 01 72 E1 1B,supported,OK,SDM 2B group 72 vvvv reserved
+AVX,both,0F,73,66,0,0,nonreserved,any,any,any,none,reg,1:imm8,,,6,C4 E1 01 73 F9 1B,supported,OK,SDM 2B group 73 vvvv reserved

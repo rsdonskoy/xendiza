@@ -25,11 +25,7 @@ endif()
 
 add_library(xendiza STATIC
     src/xendiza.cpp
-    src/xendiza_x64.cpp
-    src/xendiza_x86.cpp
-    src/vex.cpp
-    src/vex_decode.cpp
-    src/simd_decode.cpp
+    src/descriptor_adapter.cpp
 )
 
 target_include_directories(xendiza
@@ -44,9 +40,6 @@ target_link_libraries(xendiza PUBLIC Microsoft.GSL::GSL)
 
 if(MSVC)
     target_compile_options(xendiza PRIVATE /Zc:preprocessor)
-    # The compile-time VEX variant expansion evaluates a few million constexpr
-    # steps; raise the MSVC step budget so the table generation stays constexpr.
-    target_compile_options(xendiza PRIVATE /constexpr:steps209715200)
 endif()
 
 # Tests
@@ -80,41 +73,10 @@ function(xendiza_copy_gtest_runtime_dlls target)
 endfunction()
 
 add_executable(xendiza_tests
-    test/test_basic_instructions.cpp
-    test/test_x86_basic.cpp
-    test/test_2byte_opcodes.cpp
-    test/test_x86_2byte_opcodes.cpp
-    test/test_opcode_extensions.cpp
-    test/test_x87_opcodes.cpp
-    test/test_public_api.cpp
-    test/test_no_operands.cpp
-    test/test_system_opcodes.cpp
-    test/test_x86_opcode_extensions.cpp
-    test/test_x86_x87_opcodes.cpp
-    test/test_x86_prefixes.cpp
-    test/test_x86_addr16.cpp
-    test/test_x64_prefixes.cpp
-    test/test_sse_m1.cpp
-    test/test_sse_m2.cpp
-    test/test_sse_m3.cpp
-    test/test_sse_m4.cpp
-    test/test_x86_x64_0f38_0f3a.cpp
-    test/test_perf_regression.cpp
-    test/test_perf_avx_a0.cpp
-    test/test_perf_avx_a1.cpp
-    test/test_perf_avx_a2a.cpp
-    test/test_perf_avx_a2b.cpp
-    test/test_perf_avx_a3.cpp
-    test/test_abi_baseline.cpp
     test/test_decode_result_token.cpp
-    test/test_vex_avx_a0.cpp
-    test/test_vex_avx_a1.cpp
-    test/test_vex_avx_a2a.cpp
-    test/test_vex_avx_a2b.cpp
-    test/test_vex_avx_a3.cpp
-    test/test_vex_avx_forms.cpp
-    test/test_vex_direct_dispatch.cpp
-    test/test_vex_variant_decode.cpp
+    test/test_descriptor_contract.cpp
+    test/test_public_api.cpp
+    test/test_abi_baseline.cpp
 )
 
 target_link_libraries(xendiza_tests PRIVATE xendiza GTest::gtest GTest::gtest_main)
@@ -137,60 +99,6 @@ set_target_properties(xendiza_c_client PROPERTIES
     C_STANDARD_REQUIRED ON)
 target_link_libraries(xendiza_c_client PRIVATE xendiza)
 add_test(NAME xendiza_c_client COMMAND xendiza_c_client)
-
-get_target_property(_xendiza_gsl_include_dirs Microsoft.GSL::GSL INTERFACE_INCLUDE_DIRECTORIES)
-set(_xendiza_token_include_dirs "${CMAKE_CURRENT_SOURCE_DIR}/include")
-if(_xendiza_gsl_include_dirs)
-    list(APPEND _xendiza_token_include_dirs ${_xendiza_gsl_include_dirs})
-endif()
-# MSVC resolves its standard headers through the compiler-driver INCLUDE
-# environment; ctest runs outside vcvars, so carry the implicit directories
-# discovered at configure time into the probe command explicitly.
-if(CMAKE_CXX_IMPLICIT_INCLUDE_DIRECTORIES)
-    list(APPEND _xendiza_token_include_dirs ${CMAKE_CXX_IMPLICIT_INCLUDE_DIRECTORIES})
-endif()
-if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC" AND DEFINED ENV{INCLUDE})
-    file(TO_CMAKE_PATH "$ENV{INCLUDE}" _xendiza_msvc_include_dirs)
-    list(APPEND _xendiza_token_include_dirs ${_xendiza_msvc_include_dirs})
-endif()
-list(REMOVE_DUPLICATES _xendiza_token_include_dirs)
-
-function(xendiza_add_token_compile_case name source expect)
-    add_test(NAME ${name}
-        COMMAND ${CMAKE_COMMAND}
-            "-DCXX=${CMAKE_CXX_COMPILER}"
-            "-DCXX_ID=${CMAKE_CXX_COMPILER_ID}"
-            "-DINCLUDES=${_xendiza_token_include_dirs}"
-            "-DOBJ=${CMAKE_CURRENT_BINARY_DIR}/${name}.obj"
-            "-DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/test/compile_fail/${source}"
-            "-DEXPECT=${expect}"
-            -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/RunCompileFailTest.cmake")
-endfunction()
-
-xendiza_add_token_compile_case(xendiza_token_compile_pass_five_operands valid_five.cpp PASS)
-xendiza_add_token_compile_case(xendiza_token_compile_fail_six_operands six_operands.cpp FAIL)
-xendiza_add_token_compile_case(xendiza_token_compile_fail_overflowing_opcode overflowing_opcode.cpp FAIL)
-xendiza_add_token_compile_case(xendiza_token_compile_fail_overflowing_operand overflowing_operand.cpp FAIL)
-xendiza_add_token_compile_case(xendiza_token_compile_fail_invalid_operand invalid_active_operand.cpp FAIL)
-xendiza_add_token_compile_case(xendiza_token_compile_fail_active_noopr active_noopr.cpp FAIL)
-xendiza_add_token_compile_case(xendiza_token_compile_fail_invalid_opcode invalid_opcode.cpp FAIL)
-
-# Expansion tests need raw descriptor access. Compile the implementation into
-# this test-only target instead of retaining the source descriptors and test
-# accessors in the production library and its benchmark consumers.
-add_executable(xendiza_vex_variant_tests
-    src/vex_decode.cpp
-    test/test_vex_variant_expansion.cpp
-    test/test_vex_variant_focused.cpp
-)
-target_compile_definitions(xendiza_vex_variant_tests PRIVATE XENDIZA_VEX_VARIANT_TEST_ACCESS=1)
-target_include_directories(xendiza_vex_variant_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
-target_link_libraries(xendiza_vex_variant_tests PRIVATE Microsoft.GSL::GSL GTest::gtest GTest::gtest_main)
-if(MSVC)
-    target_compile_options(xendiza_vex_variant_tests PRIVATE /Zc:preprocessor /constexpr:steps209715200)
-endif()
-xendiza_copy_gtest_runtime_dlls(xendiza_vex_variant_tests)
-gtest_discover_tests(xendiza_vex_variant_tests)
 
 # Example
 add_executable(xendiza_example

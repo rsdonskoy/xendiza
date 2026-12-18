@@ -303,6 +303,13 @@ def test_path_exclusion_evidence() -> None:
 def test_validation_metadata(inputs) -> None:
     rules = inputs[0]
     definitions = list(rules.definitions.values())
+    for masks in (None, "ff", "00" * 407):
+        try:
+            gen.mvex_masks(rules, {"mvex_sss_masks_hex": masks})
+        except gen.GenerationError as error:
+            require("MVEX SSS" in str(error), "missing SSS metadata diagnostic")
+        else:
+            raise AssertionError("generation accepted incomplete MVEX masks")
 
     def packed(predicate):
         definition = next(item for item in definitions if predicate(item))

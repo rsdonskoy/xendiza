@@ -190,7 +190,12 @@ set_tests_properties(xendiza_zydis_audit_config PROPERTIES
 add_test(NAME xendiza_zydis_audit_run
     COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/test/diff/audit_zydis.py"
         --build-dir "${CMAKE_BINARY_DIR}"
+        --harness $<TARGET_FILE:xendiza_diff_harness>
+        --compare-baseline "${CMAKE_CURRENT_SOURCE_DIR}/test/data/zydis_audit_production.json"
 )
+add_test(NAME xendiza_vex_inventory_strict
+    COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/test/diff/check_inventory_strict.py"
+        --harness $<TARGET_FILE:xendiza_diff_harness>)
 set_tests_properties(xendiza_zydis_audit_run PROPERTIES TIMEOUT 1800)
 
 # The descriptor probe is test-only and independently links neither Xendiza
@@ -207,6 +212,9 @@ set_target_properties(xendiza_zydis_descriptor_probe PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY_RELEASE "${XENDIZA_ZYDIS_AUDIT_BIN_DIR}"
     RUNTIME_OUTPUT_DIRECTORY_RELWITHDEBINFO "${XENDIZA_ZYDIS_AUDIT_BIN_DIR}"
     RUNTIME_OUTPUT_DIRECTORY_MINSIZEREL "${XENDIZA_ZYDIS_AUDIT_BIN_DIR}")
+
+add_test(NAME xendiza_zydis_descriptor_dispatch
+    COMMAND xendiza_zydis_descriptor_probe --check-dispatch)
 
 set(_descriptor_rules "${XENDIZA_ZYDIS_RULES}")
 if(_descriptor_rules)
@@ -253,6 +261,7 @@ if(_descriptor_rules)
             --reference $<TARGET_FILE:xendiza_zydis_reference>
             --trace $<TARGET_FILE:xendiza_zydis_trace>
             --probe $<TARGET_FILE:xendiza_zydis_descriptor_probe>
+            --harness $<TARGET_FILE:xendiza_diff_harness>
             --output-dir "${CMAKE_CURRENT_SOURCE_DIR}/src/generated/zydis"
             --manifest "${CMAKE_CURRENT_SOURCE_DIR}/test/data/zydis_audit_manifest.json"
             --report "${XENDIZA_ZYDIS_AUDIT_DIR}/descriptor-verification.json"

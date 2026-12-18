@@ -26,6 +26,16 @@ import generate_zydis_descriptors as generate
 TABLE_NAMES = (
     "selectors", "layouts", "leaves", "rules", "recipes", "pages",
 )
+DISPATCH_TABLES = (
+    "banks", "indices", "roots", "edges", "actions", "suffixes", "address",
+    "legacy", "variants",
+)
+
+
+def _table_names(header):
+    return DISPATCH_TABLES if header == "descriptor_resolver.hpp" else TABLE_NAMES
+
+
 REGISTRY_NAMES = (
     "descriptor_instruction_registry.json",
     "descriptor_operand_registry.json",
@@ -314,7 +324,7 @@ def _size_probe(namespace: str, header: str, source: Path,
                 executable: Path, compiler: str, include: Path,
                 work: Path) -> dict[str, int]:
     fields = []
-    for name in TABLE_NAMES:
+    for name in _table_names(header):
         fields.append(
             f'    std::printf("table_{name} %zu\\n", '
             f"sizeof({namespace}::k{name.capitalize()}));\n"
@@ -323,6 +333,9 @@ def _size_probe(namespace: str, header: str, source: Path,
         )
     source.write_text(
         "#include <cstdio>\n"
+        # Review the source page ranges here. The production anchors below
+        # are compiled without the audit tables and count only dispatch data.
+        "#define XENDIZA_ZYDIS_DESCRIPTOR_AUDIT 1\n"
         f'#include "{header}"\n'
         f"using namespace {namespace};\n"
         "static_assert(sizeof(Rule::validation) >= 4, \"validation flags truncated\");\n"
@@ -335,7 +348,8 @@ def _size_probe(namespace: str, header: str, source: Path,
         "    return next == sizeof(kRules) / sizeof(kRules[0]);\n"
         "}\n"
         "static_assert(pages_cover_rules(), \"invalid or truncated page offsets\");\n"
-        "int main() {\n" + "\n".join(fields) + "\n    return 0;\n}\n",
+        'int main() {\n    std::printf("rule_size %zu\\n", sizeof(Rule));\n'
+        + "\n".join(fields) + "\n    return 0;\n}\n",
         encoding="utf-8", newline="\n",
     )
     _compile_probe(source, executable, compiler, include, work)
@@ -353,9 +367,9 @@ def _size_probe(namespace: str, header: str, source: Path,
     expected = {
         f"{kind}_{name}"
         for kind in ("table", "struct")
-        for name in TABLE_NAMES
+        for name in _table_names(header)
     }
-    if set(sizes) != expected:
+    if set(sizes) != expected | {"rule_size"}:
         raise generate.GenerationError("incomplete measurement size report")
     return sizes
 
@@ -368,10 +382,8 @@ def _compile_measured_tables(directory: Path, compiler: str,
         f'#include "{header}"\n'
         "extern \"C\" const void* const xendiza_table_anchors[] = {\n"
         + ",\n".join(
-            f"    {namespace}::k{chapter}"
-            for chapter in (
-                "Selectors", "Layouts", "Leaves", "Rules", "Recipes", "Pages"
-            )
+            f"    {namespace}::k{name.capitalize()}"
+            for name in _table_names(header)
         )
         + "\n};\n",
         encoding="utf-8", newline="\n",
@@ -430,8 +442,8 @@ def _measure(model, actual_output: Path | None, compiler: str,
         namespace, header, directory / "sizeof_tables.cpp",
         directory / "sizeof_tables.exe", compiler, include, directory,
     )
-    byte_sizes = {name: sizes[f"struct_{name}"] for name in TABLE_NAMES}
-    byte_counts = {name: sizes[f"table_{name}"] for name in TABLE_NAMES}
+    byte_sizes = {name: sizes[f"struct_{name}"] for name in _table_names(header)}
+    byte_counts = {name: sizes[f"table_{name}"] for name in _table_names(header)}
     registry_dir = directory / "registries"
     registry_dir.mkdir()
     _write_registry_files(model, registry_dir)
@@ -448,6 +460,7 @@ def _measure(model, actual_output: Path | None, compiler: str,
     return {
         "counts": _counts(model),
         "struct_bytes": byte_sizes,
+        "source_rule_bytes": sizes["rule_size"],
         "table_bytes": byte_counts,
         "runtime_table_bytes": sum(byte_counts.values()),
         "registry_file_bytes": registry_files,
@@ -490,7 +503,7 @@ def measure(rules_path: Path, compiler: str) -> dict:
         control_report = _measure(
             control, None, compiler, work, "control", True,
         )
-    if actual_report["struct_bytes"]["rules"] != control_report["struct_bytes"]["rules"]:
+    if actual_report["source_rule_bytes"] != control_report["source_rule_bytes"]:
         raise generate.GenerationError("control rule layout differs from the tiered table")
     delta = (control_report["runtime_table_bytes"]
              - actual_report["runtime_table_bytes"])

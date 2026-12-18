@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import hashlib
 import json
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -11,42 +12,42 @@ from typing import Any
 from .classify import FORM_OUTCOMES
 
 
-INVENTORY_COLUMNS = [
-    "mode_id", "mode", "form_key", "base_key", "encoding", "map", "opcode_hex",
-    "definition_id", "selectors", "operand_form", "witness_hex", "outcome",
-    "reasons", "affected_fields", "reference_status", "reference_length",
-    "reference_mnemonic", "reference_visible", "reference_total",
-    "reference_category", "reference_isa_set", "reference_operands",
-    "xendiza_c_status", "xendiza_c_raw", "xendiza_c_valid",
-    "xendiza_c_length", "xendiza_c_error", "xendiza_c_opcode",
-    "xendiza_c_operand_count", "xendiza_c_mnemonic", "xendiza_c_operands",
-    "xendiza_cpp_status", "xendiza_cpp_raw", "xendiza_cpp_valid",
-    "xendiza_cpp_length", "xendiza_cpp_error", "xendiza_cpp_opcode",
-    "xendiza_cpp_operand_count", "xendiza_cpp_mnemonic",
-    "xendiza_cpp_operands",
-]
+ACTUAL_FIELDS = (
+    "status", "raw", "valid", "length", "error", "isa", "is_full",
+    "is_isa_only", "opcode", "identity", "operand_count", "operand_tokens",
+)
 
-MISSING_COLUMNS = [
-    "mode_id", "mode", "form_key", "bytes", "encoding", "map", "opcode_hex",
-    "definition_id", "selectors", "operand_form", "reference_status",
-    "reference_length", "reference_mnemonic", "reference_operands",
-    "xendiza_c_status", "xendiza_c_raw", "xendiza_c_valid",
-    "xendiza_c_length", "xendiza_c_error", "xendiza_cpp_status",
-    "xendiza_cpp_raw", "xendiza_cpp_valid", "xendiza_cpp_length",
-    "xendiza_cpp_error", "reasons", "affected_fields",
-]
 
-MISMATCH_COLUMNS = [
-    "mode_id", "mode", "form_key", "bytes", "encoding", "map", "opcode_hex",
-    "definition_id", "selectors", "operand_form", "reference_status",
-    "reference_length", "reference_mnemonic", "reference_operands",
-    "xendiza_c_status", "xendiza_c_raw", "xendiza_c_valid",
-    "xendiza_c_length", "xendiza_c_error", "xendiza_c_mnemonic",
-    "xendiza_c_operands", "xendiza_cpp_status", "xendiza_cpp_raw",
-    "xendiza_cpp_valid", "xendiza_cpp_length", "xendiza_cpp_error",
-    "xendiza_cpp_mnemonic", "xendiza_cpp_operands", "reasons",
-    "affected_fields",
+def _api_columns(prefix: str) -> list[str]:
+    return [f"{prefix}_{field}" for field in ACTUAL_FIELDS]
+
+
+REFERENCE_COLUMNS = [
+    "reference_status", "reference_length", "reference_mnemonic",
+    "reference_visible", "reference_total", "reference_category",
+    "reference_isa_set", "reference_operands",
 ]
+EXPECTED_COLUMNS = [
+    "expected_tier", "expected_length", "expected_isa", "expected_opcode",
+    "expected_operand_count", "expected_operands",
+]
+ROW_KEYS = [
+    "mode_id", "mode", "form_key", "base_key", "bytes", "encoding", "map",
+    "opcode_hex", "definition_id", "selectors", "operand_form",
+]
+INVENTORY_COLUMNS = (
+    ROW_KEYS + ["witness_hex", "outcome", "reasons", "affected_fields"]
+    + REFERENCE_COLUMNS + EXPECTED_COLUMNS
+    + _api_columns("xendiza_c") + _api_columns("xendiza_cpp")
+    + _api_columns("xendiza_cpp_bytes")
+)
+MISSING_COLUMNS = (
+    ROW_KEYS + REFERENCE_COLUMNS + EXPECTED_COLUMNS
+    + _api_columns("xendiza_c") + _api_columns("xendiza_cpp")
+    + _api_columns("xendiza_cpp_bytes")
+    + ["reasons", "affected_fields"]
+)
+MISMATCH_COLUMNS = list(MISSING_COLUMNS)
 
 
 def xendiza_status_name(result: dict[str, Any]) -> str:
@@ -86,15 +87,49 @@ def _join_operands(values: Any) -> str:
     return ",".join(str(value) for value in values)
 
 
+def _api_row(result: dict[str, Any], prefix: str) -> dict[str, Any]:
+    row: dict[str, Any] = {}
+    if not result:
+        return {column: "" for column in _api_columns(prefix)}
+    row[f"{prefix}_status"] = xendiza_status_name(result)
+    for field in ACTUAL_FIELDS[1:]:
+        value = result.get(field, "")
+        if field == "operand_tokens":
+            value = _join_operands(value)
+        row[f"{prefix}_{field}"] = value
+    return row
+
+
+def _reference_row(record: dict[str, Any]) -> dict[str, Any]:
+    reference = _reference_dict(record)
+    expected = record.get("expected") or {}
+    return {
+        "reference_status": reference.get("status", ""),
+        "reference_length": reference.get("length", ""),
+        "reference_mnemonic": reference.get("mnemonic", ""),
+        "reference_visible": reference.get("visible", ""),
+        "reference_total": reference.get("total", ""),
+        "reference_category": reference.get("category", ""),
+        "reference_isa_set": reference.get("isa_set", ""),
+        "reference_operands": _join_operands(reference.get("operands", [])),
+        "expected_tier": record.get("expected_tier") or "",
+        "expected_length": expected.get("length", ""),
+        "expected_isa": expected.get("isa", ""),
+        "expected_opcode": expected.get("opcode", ""),
+        "expected_operand_count": (
+            len(expected.get("operands", [])) if expected else ""),
+        "expected_operands": _join_operands(expected.get("operands", [])),
+    }
+
+
 def _inventory_row(record: dict[str, Any]) -> dict[str, Any]:
     reference = _reference_dict(record)
-    c_result = _actual_dict(record, "c")
-    cpp_result = _actual_dict(record, "cpp")
-    return {
+    row = {
         "mode_id": record.get("mode_id", ""),
         "mode": record.get("mode", ""),
         "form_key": record.get("form_key", ""),
         "base_key": record.get("base_key", ""),
+        "bytes": record.get("witness_hex", ""),
         "encoding": record.get("encoding", ""),
         "map": record.get("map", ""),
         "opcode_hex": record.get("opcode_hex", ""),
@@ -105,43 +140,20 @@ def _inventory_row(record: dict[str, Any]) -> dict[str, Any]:
         "outcome": record.get("outcome", ""),
         "reasons": _join(record.get("reasons", [])),
         "affected_fields": _join(record.get("fields", [])),
-        "reference_status": reference.get("status", ""),
-        "reference_length": reference.get("length", ""),
-        "reference_mnemonic": reference.get("mnemonic", ""),
-        "reference_visible": reference.get("visible", ""),
-        "reference_total": reference.get("total", ""),
-        "reference_category": reference.get("category", ""),
-        "reference_isa_set": reference.get("isa_set", ""),
-        "reference_operands": _join_operands(reference.get("operands", [])),
-        "xendiza_c_status": xendiza_status_name(c_result) if c_result else "",
-        "xendiza_c_raw": c_result.get("raw", ""),
-        "xendiza_c_valid": c_result.get("valid", c_result.get("ok", "")),
-        "xendiza_c_length": c_result.get("length", ""),
-        "xendiza_c_error": c_result.get("error", ""),
-        "xendiza_c_opcode": c_result.get("opcode", ""),
-        "xendiza_c_operand_count": c_result.get("operand_count", ""),
-        "xendiza_c_mnemonic": c_result.get("mnemonic", ""),
-        "xendiza_c_operands": _join_operands(c_result.get("operands", [])),
-        "xendiza_cpp_status": xendiza_status_name(cpp_result) if cpp_result else "",
-        "xendiza_cpp_raw": cpp_result.get("raw", ""),
-        "xendiza_cpp_valid": cpp_result.get("valid", cpp_result.get("ok", "")),
-        "xendiza_cpp_length": cpp_result.get("length", ""),
-        "xendiza_cpp_error": cpp_result.get("error", ""),
-        "xendiza_cpp_opcode": cpp_result.get("opcode", ""),
-        "xendiza_cpp_operand_count": cpp_result.get("operand_count", ""),
-        "xendiza_cpp_mnemonic": cpp_result.get("mnemonic", ""),
-        "xendiza_cpp_operands": _join_operands(cpp_result.get("operands", [])),
     }
+    row.update(_reference_row(record))
+    row.update(_api_row(_actual_dict(record, "c"), "xendiza_c"))
+    row.update(_api_row(_actual_dict(record, "cpp"), "xendiza_cpp"))
+    row.update(_api_row(_actual_dict(record, "cpp_bytes"), "xendiza_cpp_bytes"))
+    return row
 
 
 def _detail_row(record: dict[str, Any]) -> dict[str, Any]:
-    reference = _reference_dict(record)
-    c_result = _actual_dict(record, "c")
-    cpp_result = _actual_dict(record, "cpp")
-    return {
+    row = {
         "mode_id": record.get("mode_id", ""),
         "mode": record.get("mode", ""),
         "form_key": record.get("form_key", ""),
+        "base_key": record.get("base_key", ""),
         "bytes": record.get("witness_hex", ""),
         "encoding": record.get("encoding", ""),
         "map": record.get("map", ""),
@@ -149,27 +161,14 @@ def _detail_row(record: dict[str, Any]) -> dict[str, Any]:
         "definition_id": record.get("definition_id", ""),
         "selectors": _join(record.get("selectors", [])),
         "operand_form": record.get("operand_form", ""),
-        "reference_status": reference.get("status", ""),
-        "reference_length": reference.get("length", ""),
-        "reference_mnemonic": reference.get("mnemonic", ""),
-        "reference_operands": _join_operands(reference.get("operands", [])),
-        "xendiza_c_status": xendiza_status_name(c_result) if c_result else "",
-        "xendiza_c_raw": c_result.get("raw", ""),
-        "xendiza_c_valid": c_result.get("valid", c_result.get("ok", "")),
-        "xendiza_c_length": c_result.get("length", ""),
-        "xendiza_c_error": c_result.get("error", ""),
-        "xendiza_c_mnemonic": c_result.get("mnemonic", ""),
-        "xendiza_c_operands": _join_operands(c_result.get("operands", [])),
-        "xendiza_cpp_status": xendiza_status_name(cpp_result) if cpp_result else "",
-        "xendiza_cpp_raw": cpp_result.get("raw", ""),
-        "xendiza_cpp_valid": cpp_result.get("valid", cpp_result.get("ok", "")),
-        "xendiza_cpp_length": cpp_result.get("length", ""),
-        "xendiza_cpp_error": cpp_result.get("error", ""),
-        "xendiza_cpp_mnemonic": cpp_result.get("mnemonic", ""),
-        "xendiza_cpp_operands": _join_operands(cpp_result.get("operands", [])),
         "reasons": _join(record.get("reasons", [])),
         "affected_fields": _join(record.get("fields", [])),
     }
+    row.update(_reference_row(record))
+    row.update(_api_row(_actual_dict(record, "c"), "xendiza_c"))
+    row.update(_api_row(_actual_dict(record, "cpp"), "xendiza_cpp"))
+    row.update(_api_row(_actual_dict(record, "cpp_bytes"), "xendiza_cpp_bytes"))
+    return row
 
 
 def _family(record: dict[str, Any]) -> str:
@@ -190,6 +189,7 @@ def reconcile(
     by_mode: dict[str, Counter[str]] = defaultdict(Counter)
     by_family: dict[str, dict[str, Counter[str]]] = defaultdict(
         lambda: defaultdict(Counter))
+    by_tier: dict[str, Counter[str]] = defaultdict(Counter)
     for record in records:
         key = record.get("form_key")
         if not key:
@@ -202,6 +202,16 @@ def reconcile(
         if outcome not in FORM_OUTCOMES:
             errors.append(f"invalid outcome {outcome!r} for {key}")
             continue
+        tier = record.get("expected_tier")
+        if outcome == "unresolved":
+            if tier is not None:
+                errors.append(f"unresolved form has expected tier: {key}")
+        elif tier not in ("full", "isa-only"):
+            errors.append(f"resolved form has invalid expected tier {tier!r}: {key}")
+        else:
+            by_tier[tier][outcome] += 1
+            if record.get("expected") is None:
+                errors.append(f"resolved form lacks expectations: {key}")
         totals[outcome] += 1
         mode_id = record.get("mode_id", "")
         by_mode[mode_id][outcome] += 1
@@ -216,13 +226,28 @@ def reconcile(
         family_sum = sum(sum(c.values()) for c in by_family[mode_id].values())
         if family_sum != sum(counter.values()):
             errors.append(f"family totals mismatch for {mode_id}")
+    tier_sum = sum(sum(counter.values()) for counter in by_tier.values())
+    resolved_total = len(records) - totals.get("unresolved", 0)
+    if tier_sum != resolved_total:
+        errors.append(
+            f"expected tier totals {tier_sum} != resolved records {resolved_total}")
     probe_total = len(probes)
     probe_outcomes: Counter[str] = Counter()
     for probe in probes:
         outcome = probe.get("outcome")
-        if outcome not in ("false-acceptance", "api-divergence", "rejected"):
+        if outcome not in (
+            "false-acceptance", "api-divergence", "rejected", "error-mismatch",
+            "leaked-success-fields",
+        ):
             errors.append(f"invalid probe outcome {outcome!r}")
         probe_outcomes[outcome] += 1
+        if bool(probe.get("error_mismatch")) != (outcome == "error-mismatch"):
+            errors.append(
+                f"probe {probe.get('probe_id')} error_mismatch flag disagrees")
+        if bool(probe.get("leaked_success_fields")) != (
+                outcome == "leaked-success-fields"):
+            errors.append(
+                f"probe {probe.get('probe_id')} leaked-success-fields flag disagrees")
         if probe.get("reference", {}).get("status") == "OK":
             errors.append(
                 f"negative probe {probe.get('probe_id')} was accepted by reference")
@@ -239,6 +264,13 @@ def _provenance_summary(provenance: dict[str, Any]) -> dict[str, Any]:
     return provenance
 
 
+def input_digest(records, probes) -> str:
+    """Include input identities and multiplicities independently of report order."""
+    keys = [("form", r["mode"], r["form_key"], r["witness_hex"]) for r in records]
+    keys.extend(("probe", p["mode"], p["probe_id"], p["bytes_hex"]) for p in probes)
+    return hashlib.sha256(json.dumps(sorted(keys), separators=(",", ":")).encode()).hexdigest()
+
+
 def build_coverage_json(
     records: list[dict[str, Any]],
     probes: list[dict[str, Any]],
@@ -250,12 +282,19 @@ def build_coverage_json(
     mode_counts: dict[str, Counter[str]] = defaultdict(Counter)
     family_counts: dict[str, dict[str, Counter[str]]] = defaultdict(
         lambda: defaultdict(Counter))
+    by_tier: dict[str, Counter[str]] = defaultdict(Counter)
+    mode_by_tier: dict[str, dict[str, Counter[str]]] = defaultdict(
+        lambda: defaultdict(Counter))
     for record in records:
         outcome = record.get("outcome", "unresolved")
         outcome_counts[outcome] += 1
         mode_id = record.get("mode_id", "")
         mode_counts[mode_id][outcome] += 1
         family_counts[mode_id][_family(record)][outcome] += 1
+        tier = record.get("expected_tier")
+        if tier in ("full", "isa-only"):
+            by_tier[tier][outcome] += 1
+            mode_by_tier[mode_id][tier][outcome] += 1
 
     exclusion_reasons: Counter[str] = Counter(
         exclusion.get("reason", "unknown") for exclusion in exclusions)
@@ -291,16 +330,28 @@ def build_coverage_json(
         for record in records if record.get("outcome") == "unresolved"
     ]
     return {
-        "schema": 1,
+        "schema": 2,
+        "api_token_format": 2,
+        "historical_five_slot": False,
         "provenance": _provenance_summary(provenance),
         "profiles": profiles,
         "summary": {
+            "input_sha256": input_digest(records, probes),
             "candidate_count": len(records),
             "outcomes": dict(sorted(outcome_counts.items())),
+            "by_tier": {
+                tier: dict(sorted(counter.items()))
+                for tier, counter in sorted(by_tier.items())
+            },
             "by_mode": {
                 mode_id: {
                     "candidate_count": sum(counter.values()),
                     "outcomes": dict(sorted(counter.items())),
+                    "by_tier": {
+                        tier: dict(sorted(tier_counter.items()))
+                        for tier, tier_counter in sorted(
+                            mode_by_tier[mode_id].items())
+                    },
                     "by_family": {
                         family: dict(sorted(counter.items()))
                         for family, counter in sorted(
@@ -320,6 +371,9 @@ def build_coverage_json(
                 "reference_status": dict(sorted(probe_status.items())),
                 "false_acceptance_count": len(false_acceptance),
                 "false_acceptances": false_acceptance,
+                "error_mismatch_count": probe_outcomes.get("error-mismatch", 0),
+                "leaked_success_fields_count":
+                    probe_outcomes.get("leaked-success-fields", 0),
             },
         },
     }
@@ -348,6 +402,24 @@ def build_coverage_markdown(
     lines.append(f"- Profiles: {', '.join(p.get('id', '') for p in coverage.get('profiles', []))}")
     lines.append(
         f"- Mapping version: {provenance.get('normalization_version', '')}")
+    lines.append(f"- Report schema: {coverage.get('schema', '')}")
+    lines.append(f"- Public API token format: {coverage.get('api_token_format', '')}")
+    lines.append(
+        f"- Historical five-slot result: "
+        f"{str(coverage.get('historical_five_slot', False)).lower()}")
+    policy = provenance.get("policy", {})
+    registries = provenance.get("registries", {})
+    if policy:
+        lines.append(
+            f"- Policy: {policy.get('version', '')} "
+            f"(sha256 {policy.get('sha256', '')})")
+    if registries:
+        lines.append(
+            "- Registries: "
+            + ", ".join(
+                f"{name} {item.get('version', '')} "
+                f"(sha256 {item.get('sha256', '')})"
+                for name, item in sorted(registries.items())))
     lines.append(f"- Seed: {provenance.get('seed', '')}")
     lines.append("")
     lines.append("## Candidate outcomes")
@@ -367,6 +439,16 @@ def build_coverage_markdown(
         outcomes = info.get("outcomes", {})
         lines.append(
             f"| {mode_id} | {info.get('candidate_count', 0)} | "
+            + " | ".join(str(outcomes.get(outcome, 0))
+                         for outcome in FORM_OUTCOMES) + " |")
+    lines.append("")
+    lines.append("## By expected tier")
+    lines.append("")
+    lines.append("| Tier | " + " | ".join(FORM_OUTCOMES) + " |")
+    lines.append("| --- | " + " | ".join("---:" for _ in FORM_OUTCOMES) + " |")
+    for tier, outcomes in summary.get("by_tier", {}).items():
+        lines.append(
+            f"| {tier} | "
             + " | ".join(str(outcomes.get(outcome, 0))
                          for outcome in FORM_OUTCOMES) + " |")
     lines.append("")
@@ -414,6 +496,12 @@ def build_coverage_markdown(
         f"- Reference-rejected probes: {probe_summary.get('total', 0)}")
     lines.append(
         f"- False acceptances: {probe_summary.get('false_acceptance_count', 0)}")
+    lines.append(
+        f"- Wrong error classifications: "
+        f"{probe_summary.get('error_mismatch_count', 0)}")
+    lines.append(
+        f"- Leaked success fields: "
+        f"{probe_summary.get('leaked_success_fields_count', 0)}")
     for key, value in probe_summary.get("outcomes", {}).items():
         lines.append(f"- Probe outcome `{key}`: {value}")
     for key, value in probe_summary.get("by_kind", {}).items():
