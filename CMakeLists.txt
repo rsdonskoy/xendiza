@@ -9,6 +9,8 @@ option(XENDIZA_ENABLE_LTO "Enable interprocedural optimization for xendiza and i
 option(XENDIZA_BUILD_ZYDIS_AUDIT "Build the opt-in Zydis decode-coverage audit" OFF)
 set(XENDIZA_ZYDIS_SOURCE_DIR "" CACHE PATH
     "Pinned Zydis v4.1.1 git checkout (with dependencies/zycore) for the coverage audit")
+set(XENDIZA_ZYDIS_RULES "" CACHE FILEPATH
+    "Reviewed portable zydis-rules-v2.jsonl export for descriptor CTests")
 
 if(XENDIZA_ENABLE_LTO)
     include(CheckIPOSupported)

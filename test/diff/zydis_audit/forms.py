@@ -133,6 +133,8 @@ def exclusion_reason(
 
     if mode == 32 and legacy_encoding and (_has(raw, "REX_W", 1) or _has(raw, "REX_B", 1)):
         return "rex-requires-long-64"
+    if mode == 32 and encoding == "MVEX":
+        return "mvex-requires-long-64"
     if mode == 32:
         if "osz:2" in selectors:
             return "operand-size-index-2-requires-long-64"

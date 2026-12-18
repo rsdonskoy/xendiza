@@ -1,0 +1,246 @@
+{
+  "schema": 1,
+  "modes": [
+    32,
+    64
+  ],
+  "prefix": {
+    "legacy": [
+      38,
+      46,
+      54,
+      62,
+      100,
+      101,
+      102,
+      103,
+      240,
+      242,
+      243
+    ],
+    "rex": [
+      64,
+      79
+    ]
+  },
+  "maps": {
+    "VEX": {
+      "DEFAULT": 0,
+      "0F": 1,
+      "0F38": 2,
+      "0F3A": 3
+    },
+    "XOP": {
+      "XOP8": 8,
+      "XOP9": 9,
+      "XOPA": 10
+    },
+    "EVEX": {
+      "0F": 1,
+      "0F38": 2,
+      "0F3A": 3,
+      "MAP5": 5,
+      "MAP6": 6
+    },
+    "MVEX": {
+      "DEFAULT": 0,
+      "0F": 1,
+      "0F38": 2,
+      "0F3A": 3
+    }
+  },
+  "selector_nodes": [
+    {
+      "name": "ADDRESS_SIZE",
+      "minimum": 0,
+      "maximum": 2,
+      "fixed": null
+    },
+    {
+      "name": "EMVEX",
+      "minimum": 0,
+      "maximum": 63,
+      "fixed": null
+    },
+    {
+      "name": "EVEX_B",
+      "minimum": 0,
+      "maximum": 1,
+      "fixed": null
+    },
+    {
+      "name": "MANDATORY_PREFIX",
+      "minimum": 0,
+      "maximum": 4,
+      "fixed": null
+    },
+    {
+      "name": "MODE_AMD",
+      "minimum": 0,
+      "maximum": 1,
+      "fixed": 0
+    },
+    {
+      "name": "MODE_CET",
+      "minimum": 0,
+      "maximum": 1,
+      "fixed": 1
+    },
+    {
+      "name": "MODE_CLDEMOTE",
+      "minimum": 0,
+      "maximum": 1,
+      "fixed": 1
+    },
+    {
+      "name": "MODE_COMPACT",
+      "minimum": 0,
+      "maximum": 1,
+      "fixed": null
+    },
+    {
+      "name": "MODE_IPREFETCH",
+      "minimum": 0,
+      "maximum": 1,
+      "fixed": 1
+    },
+    {
+      "name": "MODE_KNC",
+      "minimum": 0,
+      "maximum": 1,
+      "fixed": 0
+    },
+    {
+      "name": "MODE_LZCNT",
+      "minimum": 0,
+      "maximum": 1,
+      "fixed": 1
+    },
+    {
+      "name": "MODE_MPX",
+      "minimum": 0,
+      "maximum": 1,
+      "fixed": 1
+    },
+    {
+      "name": "MODE_TZCNT",
+      "minimum": 0,
+      "maximum": 1,
+      "fixed": 1
+    },
+    {
+      "name": "MODE_UD0_COMPAT",
+      "minimum": 0,
+      "maximum": 1,
+      "fixed": 0
+    },
+    {
+      "name": "MODRM_MOD_COMPACT",
+      "minimum": 0,
+      "maximum": 1,
+      "fixed": null
+    },
+    {
+      "name": "MODRM_REG",
+      "minimum": 0,
+      "maximum": 7,
+      "fixed": null
+    },
+    {
+      "name": "MODRM_RM",
+      "minimum": 0,
+      "maximum": 7,
+      "fixed": null
+    },
+    {
+      "name": "MVEX_E",
+      "minimum": 0,
+      "maximum": 1,
+      "fixed": null
+    },
+    {
+      "name": "OPERAND_SIZE",
+      "minimum": 0,
+      "maximum": 2,
+      "fixed": null
+    },
+    {
+      "name": "PREFIX_GROUP1",
+      "minimum": 0,
+      "maximum": 1,
+      "fixed": null
+    },
+    {
+      "name": "REX_B",
+      "minimum": 0,
+      "maximum": 1,
+      "fixed": null
+    },
+    {
+      "name": "REX_W",
+      "minimum": 0,
+      "maximum": 1,
+      "fixed": null
+    },
+    {
+      "name": "VECTOR_LENGTH",
+      "minimum": 0,
+      "maximum": 2,
+      "fixed": null
+    },
+    {
+      "name": "VEX",
+      "minimum": 0,
+      "maximum": 16,
+      "fixed": null
+    },
+    {
+      "name": "XOP",
+      "minimum": 0,
+      "maximum": 10,
+      "fixed": null
+    }
+  ],
+  "family_modes": {
+    "LEGACY": [
+      32,
+      64
+    ],
+    "3DNOW": [
+      32,
+      64
+    ],
+    "VEX": [
+      32,
+      64
+    ],
+    "XOP": [
+      32,
+      64
+    ],
+    "EVEX": [
+      32,
+      64
+    ],
+    "MVEX": [
+      64
+    ]
+  },
+  "length": {
+    "min": 1,
+    "max": 15
+  },
+  "operands": {
+    "min_id": 1,
+    "max_id": 1023,
+    "max_count": 3
+  },
+  "isa": {
+    "min_id": 1,
+    "max_id": 255
+  },
+  "instruction": {
+    "min_id": 1,
+    "max_id": 65535
+  }
+}

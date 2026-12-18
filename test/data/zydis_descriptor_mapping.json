@@ -1,0 +1,7061 @@
+{
+  "schema": 1,
+  "namespace": "instruction",
+  "assignments": [
+    {
+      "name": "AAA",
+      "id": 1,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "AAD",
+      "id": 2,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "AAM",
+      "id": 3,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "AAS",
+      "id": 4,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "ADC",
+      "id": 5,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "ADCX",
+      "id": 6,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "ADD",
+      "id": 7,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "ADDPD",
+      "id": 8,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "ADDPS",
+      "id": 9,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "ADDSD",
+      "id": 10,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "ADDSS",
+      "id": 11,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "ADDSUBPD",
+      "id": 12,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "ADDSUBPS",
+      "id": 13,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "ADOX",
+      "id": 14,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "AESDEC",
+      "id": 15,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "AESDEC128KL",
+      "id": 16,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "AESDEC256KL",
+      "id": 17,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "AESDECLAST",
+      "id": 18,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "AESDECWIDE128KL",
+      "id": 19,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "AESDECWIDE256KL",
+      "id": 20,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "AESENC",
+      "id": 21,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "AESENC128KL",
+      "id": 22,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "AESENC256KL",
+      "id": 23,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "AESENCLAST",
+      "id": 24,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "AESENCWIDE128KL",
+      "id": 25,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "AESENCWIDE256KL",
+      "id": 26,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "AESIMC",
+      "id": 27,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "AESKEYGENASSIST",
+      "id": 28,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "AND",
+      "id": 29,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "ANDN",
+      "id": 30,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "ANDNPD",
+      "id": 31,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "ANDNPS",
+      "id": 32,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "ANDPD",
+      "id": 33,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "ANDPS",
+      "id": 34,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "ARPL",
+      "id": 35,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "BEXTR",
+      "id": 36,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "BLENDPD",
+      "id": 37,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "BLENDPS",
+      "id": 38,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "BLENDVPD",
+      "id": 39,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "BLENDVPS",
+      "id": 40,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "BLSI",
+      "id": 41,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "BLSMSK",
+      "id": 42,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "BLSR",
+      "id": 43,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "BNDCL",
+      "id": 44,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "BNDCN",
+      "id": 45,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "BNDCU",
+      "id": 46,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "BNDLDX",
+      "id": 47,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "BNDMK",
+      "id": 48,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "BNDMOV",
+      "id": 49,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "BNDSTX",
+      "id": 50,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "BOUND",
+      "id": 51,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "BSF",
+      "id": 52,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "BSR",
+      "id": 53,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "BSWAP",
+      "id": 54,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "BT",
+      "id": 55,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "BTC",
+      "id": 56,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "BTR",
+      "id": 57,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "BTS",
+      "id": 58,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "BZHI",
+      "id": 59,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CALL",
+      "id": 60,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CBW",
+      "id": 61,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CDQ",
+      "id": 62,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CDQE",
+      "id": 63,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CLAC",
+      "id": 64,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CLC",
+      "id": 65,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CLD",
+      "id": 66,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CLDEMOTE",
+      "id": 67,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CLFLUSH",
+      "id": 68,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CLFLUSHOPT",
+      "id": 69,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CLI",
+      "id": 70,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CLRSSBSY",
+      "id": 71,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CLTS",
+      "id": 72,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CLUI",
+      "id": 73,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CLWB",
+      "id": 74,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CMC",
+      "id": 75,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CMOVA",
+      "id": 83,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CMOVAE",
+      "id": 79,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CMOVB",
+      "id": 78,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CMOVBE",
+      "id": 82,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CMOVG",
+      "id": 91,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CMOVGE",
+      "id": 89,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CMOVL",
+      "id": 88,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CMOVLE",
+      "id": 90,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CMOVNO",
+      "id": 77,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CMOVNP",
+      "id": 87,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CMOVNS",
+      "id": 85,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CMOVNZ",
+      "id": 81,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CMOVO",
+      "id": 76,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CMOVP",
+      "id": 86,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CMOVS",
+      "id": 84,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CMOVZ",
+      "id": 80,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CMP",
+      "id": 92,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CMPPD",
+      "id": 93,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CMPPS",
+      "id": 94,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CMPS",
+      "id": 95,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CMPSB",
+      "id": 96,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CMPSD",
+      "id": 97,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CMPSQ",
+      "id": 98,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CMPSS",
+      "id": 99,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CMPSW",
+      "id": 100,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CMPXCHG",
+      "id": 101,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CMPXCHG16B",
+      "id": 102,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CMPXCHG8B",
+      "id": 103,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "COMISD",
+      "id": 104,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "COMISS",
+      "id": 105,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CPUID",
+      "id": 106,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CQO",
+      "id": 107,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CRC32",
+      "id": 108,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CVTDQ2PD",
+      "id": 109,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CVTDQ2PS",
+      "id": 110,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CVTPD2DQ",
+      "id": 111,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CVTPD2PI",
+      "id": 112,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CVTPD2PS",
+      "id": 113,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CVTPI2PD",
+      "id": 114,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CVTPI2PS",
+      "id": 115,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CVTPS2DQ",
+      "id": 116,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CVTPS2PD",
+      "id": 117,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CVTPS2PI",
+      "id": 118,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CVTSD2SI",
+      "id": 119,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CVTSD2SS",
+      "id": 120,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CVTSI2SD",
+      "id": 121,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CVTSI2SS",
+      "id": 122,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CVTSS2SD",
+      "id": 123,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CVTSS2SI",
+      "id": 124,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CVTTPD2DQ",
+      "id": 125,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CVTTPD2PI",
+      "id": 126,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CVTTPS2DQ",
+      "id": 127,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CVTTPS2PI",
+      "id": 128,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CVTTSD2SI",
+      "id": 129,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CVTTSS2SI",
+      "id": 130,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CWD",
+      "id": 131,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "CWDE",
+      "id": 132,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "DAA",
+      "id": 133,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "DAS",
+      "id": 134,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "DEC",
+      "id": 135,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "DIV",
+      "id": 136,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "DIVPD",
+      "id": 137,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "DIVPS",
+      "id": 138,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "DIVSD",
+      "id": 139,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "DIVSS",
+      "id": 140,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "DPPD",
+      "id": 141,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "DPPS",
+      "id": 142,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "EMMS",
+      "id": 143,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "ENCODEKEY128",
+      "id": 144,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "ENCODEKEY256",
+      "id": 145,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "ENDBR32",
+      "id": 146,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "ENDBR64",
+      "id": 147,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "ENQCMD",
+      "id": 148,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "ENQCMDS",
+      "id": 149,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "ENTER",
+      "id": 150,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "EXTRACTPS",
+      "id": 151,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "F2XM1",
+      "id": 152,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FABS",
+      "id": 153,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FADD",
+      "id": 154,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FADDP",
+      "id": 155,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FBLD",
+      "id": 156,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FBSTP",
+      "id": 157,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FCHS",
+      "id": 158,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FCLEX",
+      "id": 159,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FCOM",
+      "id": 160,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FCOMI",
+      "id": 161,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FCOMIP",
+      "id": 162,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FCOMP",
+      "id": 163,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FCOMPP",
+      "id": 164,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FCOS",
+      "id": 165,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FDECSTP",
+      "id": 166,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FDIV",
+      "id": 167,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FDIVP",
+      "id": 168,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FDIVR",
+      "id": 169,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FDIVRP",
+      "id": 170,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FFREE",
+      "id": 171,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FIADD",
+      "id": 172,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FICOM",
+      "id": 173,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FICOMP",
+      "id": 174,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FIDIV",
+      "id": 175,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FIDIVR",
+      "id": 176,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FILD",
+      "id": 177,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FIMUL",
+      "id": 178,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FINCSTP",
+      "id": 179,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FINIT",
+      "id": 180,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FIST",
+      "id": 181,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FISTP",
+      "id": 182,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FISTTP",
+      "id": 183,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FISUB",
+      "id": 184,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FISUBR",
+      "id": 185,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FLD",
+      "id": 186,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FLD1",
+      "id": 187,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FLDCW",
+      "id": 188,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FLDENV",
+      "id": 189,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FLDL2E",
+      "id": 190,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FLDL2T",
+      "id": 191,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FLDLG2",
+      "id": 192,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FLDLN2",
+      "id": 193,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FLDPI",
+      "id": 194,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FLDZ",
+      "id": 195,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FMUL",
+      "id": 196,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FMULP",
+      "id": 197,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FNCLEX",
+      "id": 198,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FNINIT",
+      "id": 199,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FNOP",
+      "id": 200,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FNSAVE",
+      "id": 201,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FNSTCW",
+      "id": 202,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FNSTENV",
+      "id": 203,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FNSTSW",
+      "id": 204,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FPATAN",
+      "id": 205,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FPREM",
+      "id": 206,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FPREM1",
+      "id": 207,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FPTAN",
+      "id": 208,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FRNDINT",
+      "id": 209,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FRSTOR",
+      "id": 210,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FSAVE",
+      "id": 211,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FSCALE",
+      "id": 212,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FSIN",
+      "id": 213,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FSINCOS",
+      "id": 214,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FSQRT",
+      "id": 215,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FST",
+      "id": 216,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FSTCW",
+      "id": 217,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FSTENV",
+      "id": 218,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FSTP",
+      "id": 219,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FSTSW",
+      "id": 220,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FSUB",
+      "id": 221,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FSUBP",
+      "id": 222,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FSUBR",
+      "id": 223,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FSUBRP",
+      "id": 224,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FTST",
+      "id": 225,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FUCOM",
+      "id": 226,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FUCOMI",
+      "id": 227,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FUCOMIP",
+      "id": 228,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FUCOMP",
+      "id": 229,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FUCOMPP",
+      "id": 230,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FWAIT",
+      "id": 231,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FXAM",
+      "id": 232,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FXCH",
+      "id": 233,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FXRSTOR",
+      "id": 234,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FXSAVE",
+      "id": 235,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FXTRACT",
+      "id": 236,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FYL2X",
+      "id": 237,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "FYL2XP1",
+      "id": 238,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "GF2P8AFFINEINVQB",
+      "id": 239,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "GF2P8AFFINEQB",
+      "id": 240,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "GF2P8MULB",
+      "id": 241,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "HADDPD",
+      "id": 242,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "HADDPS",
+      "id": 243,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "HLT",
+      "id": 244,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "HRESET",
+      "id": 245,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "HSUBPD",
+      "id": 246,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "HSUBPS",
+      "id": 247,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "IDIV",
+      "id": 248,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "IMUL",
+      "id": 249,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "IN",
+      "id": 250,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "INC",
+      "id": 251,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "INCSSPD",
+      "id": 252,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "INCSSPQ",
+      "id": 253,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "INS",
+      "id": 254,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "INSB",
+      "id": 255,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "INSD",
+      "id": 256,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "INSERTPS",
+      "id": 257,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "INSW",
+      "id": 258,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "INT",
+      "id": 259,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "INT1",
+      "id": 260,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "INT3",
+      "id": 261,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "INTO",
+      "id": 262,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "INVD",
+      "id": 263,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "INVLPG",
+      "id": 264,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "INVPCID",
+      "id": 265,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "IRET",
+      "id": 266,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "IRETD",
+      "id": 267,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "IRETQ",
+      "id": 268,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "JA",
+      "id": 277,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "JAE",
+      "id": 273,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "JB",
+      "id": 272,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "JBE",
+      "id": 276,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "JCXZ",
+      "id": 1399,
+      "source": "private"
+    },
+    {
+      "name": "JECXZ",
+      "id": 1400,
+      "source": "private"
+    },
+    {
+      "name": "JG",
+      "id": 285,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "JGE",
+      "id": 283,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "JL",
+      "id": 282,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "JLE",
+      "id": 284,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "JMP",
+      "id": 269,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "JNO",
+      "id": 271,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "JNP",
+      "id": 281,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "JNS",
+      "id": 279,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "JNZ",
+      "id": 275,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "JO",
+      "id": 270,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "JP",
+      "id": 280,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "JRCXZ",
+      "id": 286,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "JS",
+      "id": 278,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "JZ",
+      "id": 274,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "KADDB",
+      "id": 287,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "KADDD",
+      "id": 288,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "KADDQ",
+      "id": 289,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "KADDW",
+      "id": 290,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "KANDB",
+      "id": 291,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "KANDD",
+      "id": 292,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "KANDNB",
+      "id": 293,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "KANDND",
+      "id": 294,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "KANDNQ",
+      "id": 295,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "KANDNW",
+      "id": 296,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "KANDQ",
+      "id": 297,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "KANDW",
+      "id": 298,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "KMOVB",
+      "id": 299,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "KMOVD",
+      "id": 300,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "KMOVQ",
+      "id": 301,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "KMOVW",
+      "id": 302,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "KNOTB",
+      "id": 303,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "KNOTD",
+      "id": 304,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "KNOTQ",
+      "id": 305,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "KNOTW",
+      "id": 306,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "KORB",
+      "id": 307,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "KORD",
+      "id": 308,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "KORQ",
+      "id": 309,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "KORTESTB",
+      "id": 310,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "KORTESTD",
+      "id": 311,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "KORTESTQ",
+      "id": 312,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "KORTESTW",
+      "id": 313,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "KORW",
+      "id": 314,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "KSHIFTLB",
+      "id": 315,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "KSHIFTLD",
+      "id": 316,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "KSHIFTLQ",
+      "id": 317,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "KSHIFTLW",
+      "id": 318,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "KSHIFTRB",
+      "id": 319,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "KSHIFTRD",
+      "id": 320,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "KSHIFTRQ",
+      "id": 321,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "KSHIFTRW",
+      "id": 322,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "KTESTB",
+      "id": 323,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "KTESTD",
+      "id": 324,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "KTESTQ",
+      "id": 325,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "KTESTW",
+      "id": 326,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "KUNPCKBW",
+      "id": 327,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "KUNPCKDQ",
+      "id": 328,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "KUNPCKWD",
+      "id": 329,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "KXNORB",
+      "id": 330,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "KXNORD",
+      "id": 331,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "KXNORQ",
+      "id": 332,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "KXNORW",
+      "id": 333,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "KXORB",
+      "id": 334,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "KXORD",
+      "id": 335,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "KXORQ",
+      "id": 336,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "KXORW",
+      "id": 337,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "LAHF",
+      "id": 338,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "LAR",
+      "id": 339,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "LDDQU",
+      "id": 340,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "LDMXCSR",
+      "id": 341,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "LDS",
+      "id": 342,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "LDTILECFG",
+      "id": 343,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "LEA",
+      "id": 344,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "LEAVE",
+      "id": 345,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "LES",
+      "id": 346,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "LFENCE",
+      "id": 347,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "LFS",
+      "id": 348,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "LGDT",
+      "id": 349,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "LGS",
+      "id": 350,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "LIDT",
+      "id": 351,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "LLDT",
+      "id": 352,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "LMSW",
+      "id": 353,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "LOADIWKEY",
+      "id": 354,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "LOCK",
+      "id": 355,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "LODS",
+      "id": 356,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "LODSB",
+      "id": 357,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "LODSD",
+      "id": 358,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "LODSQ",
+      "id": 359,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "LODSW",
+      "id": 360,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "LOOP",
+      "id": 361,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "LOOPE",
+      "id": 362,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "LOOPNE",
+      "id": 363,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "LSL",
+      "id": 364,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "LSS",
+      "id": 365,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "LTR",
+      "id": 366,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "LZCNT",
+      "id": 367,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "MASKMOVDQU",
+      "id": 368,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "MASKMOVQ",
+      "id": 369,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "MAXPD",
+      "id": 370,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "MAXPS",
+      "id": 371,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "MAXSD",
+      "id": 372,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "MAXSS",
+      "id": 373,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "MFENCE",
+      "id": 374,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "MINPD",
+      "id": 375,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "MINPS",
+      "id": 376,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "MINSD",
+      "id": 377,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "MINSS",
+      "id": 378,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "MONITOR",
+      "id": 379,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "MOV",
+      "id": 380,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "MOVAPD",
+      "id": 381,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "MOVAPS",
+      "id": 382,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "MOVBE",
+      "id": 383,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "MOVD",
+      "id": 384,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "MOVDDUP",
+      "id": 385,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "MOVDIR64B",
+      "id": 386,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "MOVDIRI",
+      "id": 387,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "MOVDQ2Q",
+      "id": 388,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "MOVDQA",
+      "id": 389,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "MOVDQU",
+      "id": 390,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "MOVHLPS",
+      "id": 391,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "MOVHPD",
+      "id": 392,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "MOVHPS",
+      "id": 393,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "MOVLHPS",
+      "id": 394,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "MOVLPD",
+      "id": 395,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "MOVLPS",
+      "id": 396,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "MOVMSKPD",
+      "id": 397,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "MOVMSKPS",
+      "id": 398,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "MOVNTDQ",
+      "id": 399,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "MOVNTDQA",
+      "id": 400,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "MOVNTI",
+      "id": 401,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "MOVNTPD",
+      "id": 402,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "MOVNTPS",
+      "id": 403,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "MOVNTQ",
+      "id": 404,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "MOVQ",
+      "id": 405,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "MOVQ2DQ",
+      "id": 406,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "MOVS",
+      "id": 407,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "MOVSB",
+      "id": 408,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "MOVSD",
+      "id": 409,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "MOVSHDUP",
+      "id": 410,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "MOVSLDUP",
+      "id": 411,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "MOVSQ",
+      "id": 412,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "MOVSS",
+      "id": 413,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "MOVSW",
+      "id": 414,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "MOVSX",
+      "id": 415,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "MOVSXD",
+      "id": 416,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "MOVUPD",
+      "id": 417,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "MOVUPS",
+      "id": 418,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "MOVZX",
+      "id": 419,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "MPSADBW",
+      "id": 420,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "MUL",
+      "id": 421,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "MULPD",
+      "id": 422,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "MULPS",
+      "id": 423,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "MULSD",
+      "id": 424,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "MULSS",
+      "id": 425,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "MULX",
+      "id": 426,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "MWAIT",
+      "id": 427,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "NEG",
+      "id": 428,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "NOP",
+      "id": 429,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "NOT",
+      "id": 430,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "OR",
+      "id": 431,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "ORPD",
+      "id": 432,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "ORPS",
+      "id": 433,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "OUT",
+      "id": 434,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "OUTS",
+      "id": 435,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "OUTSB",
+      "id": 436,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "OUTSD",
+      "id": 437,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "OUTSW",
+      "id": 438,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PABSB",
+      "id": 439,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PABSD",
+      "id": 440,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PABSQ",
+      "id": 441,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PABSW",
+      "id": 442,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PACKSSDW",
+      "id": 443,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PACKSSWB",
+      "id": 444,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PACKUSDW",
+      "id": 445,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PACKUSWB",
+      "id": 446,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PADDB",
+      "id": 447,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PADDD",
+      "id": 448,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PADDQ",
+      "id": 449,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PADDSB",
+      "id": 450,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PADDSW",
+      "id": 451,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PADDUSB",
+      "id": 452,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PADDUSW",
+      "id": 453,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PADDW",
+      "id": 454,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PALIGNR",
+      "id": 455,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PAND",
+      "id": 456,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PANDN",
+      "id": 457,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PAUSE",
+      "id": 458,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PAVGB",
+      "id": 459,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PAVGW",
+      "id": 460,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PBLENDVB",
+      "id": 461,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PBLENDW",
+      "id": 462,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PCLMULQDQ",
+      "id": 463,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PCMPEQB",
+      "id": 464,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PCMPEQD",
+      "id": 465,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PCMPEQQ",
+      "id": 466,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PCMPEQW",
+      "id": 467,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PCMPESTRI",
+      "id": 468,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PCMPESTRM",
+      "id": 469,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PCMPGTB",
+      "id": 470,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PCMPGTD",
+      "id": 471,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PCMPGTQ",
+      "id": 472,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PCMPGTW",
+      "id": 473,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PCMPISTRI",
+      "id": 474,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PCMPISTRM",
+      "id": 475,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PCONFIG",
+      "id": 476,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PDEP",
+      "id": 477,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PEXT",
+      "id": 478,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PEXTRB",
+      "id": 479,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PEXTRD",
+      "id": 480,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PEXTRQ",
+      "id": 481,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PEXTRW",
+      "id": 482,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PHADDD",
+      "id": 483,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PHADDSW",
+      "id": 484,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PHADDW",
+      "id": 485,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PHMINPOSUW",
+      "id": 486,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PHSUBD",
+      "id": 487,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PHSUBSW",
+      "id": 488,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PHSUBW",
+      "id": 489,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PINSRB",
+      "id": 490,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PINSRD",
+      "id": 491,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PINSRQ",
+      "id": 492,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PINSRW",
+      "id": 493,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PMADDUBSW",
+      "id": 494,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PMADDWD",
+      "id": 495,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PMAXSB",
+      "id": 496,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PMAXSD",
+      "id": 497,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PMAXSQ",
+      "id": 498,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PMAXSW",
+      "id": 499,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PMAXUB",
+      "id": 500,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PMAXUD",
+      "id": 501,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PMAXUQ",
+      "id": 502,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PMAXUW",
+      "id": 503,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PMINSB",
+      "id": 504,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PMINSD",
+      "id": 505,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PMINSQ",
+      "id": 506,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PMINSW",
+      "id": 507,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PMINUB",
+      "id": 508,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PMINUD",
+      "id": 509,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PMINUQ",
+      "id": 510,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PMINUW",
+      "id": 511,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PMOVMSKB",
+      "id": 512,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PMOVSX",
+      "id": 513,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PMOVZX",
+      "id": 514,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PMULDQ",
+      "id": 515,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PMULHRSW",
+      "id": 516,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PMULHUW",
+      "id": 517,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PMULHW",
+      "id": 518,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PMULLD",
+      "id": 519,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PMULLQ",
+      "id": 520,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PMULLW",
+      "id": 521,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PMULUDQ",
+      "id": 522,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "POP",
+      "id": 523,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "POPA",
+      "id": 524,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "POPAD",
+      "id": 525,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "POPCNT",
+      "id": 526,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "POPF",
+      "id": 527,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "POPFD",
+      "id": 528,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "POPFQ",
+      "id": 529,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "POR",
+      "id": 530,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PREFETCHNTA",
+      "id": 531,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PREFETCHT0",
+      "id": 532,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PREFETCHT1",
+      "id": 533,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PREFETCHT2",
+      "id": 534,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PREFETCHW",
+      "id": 535,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PSADBW",
+      "id": 536,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PSHUFB",
+      "id": 537,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PSHUFD",
+      "id": 538,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PSHUFHW",
+      "id": 539,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PSHUFLW",
+      "id": 540,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PSHUFW",
+      "id": 541,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PSIGNB",
+      "id": 542,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PSIGND",
+      "id": 543,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PSIGNW",
+      "id": 544,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PSLLD",
+      "id": 545,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PSLLDQ",
+      "id": 546,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PSLLQ",
+      "id": 547,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PSLLW",
+      "id": 548,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PSRAD",
+      "id": 549,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PSRAQ",
+      "id": 550,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PSRAW",
+      "id": 551,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PSRLD",
+      "id": 552,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PSRLDQ",
+      "id": 553,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PSRLQ",
+      "id": 554,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PSRLW",
+      "id": 555,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PSUBB",
+      "id": 556,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PSUBD",
+      "id": 557,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PSUBQ",
+      "id": 558,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PSUBSB",
+      "id": 559,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PSUBSW",
+      "id": 560,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PSUBUSB",
+      "id": 561,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PSUBUSW",
+      "id": 562,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PSUBW",
+      "id": 563,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PTEST",
+      "id": 564,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PTWRITE",
+      "id": 565,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PUNPCKHBW",
+      "id": 566,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PUNPCKHDQ",
+      "id": 567,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PUNPCKHQDQ",
+      "id": 568,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PUNPCKHWD",
+      "id": 569,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PUNPCKLBW",
+      "id": 570,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PUNPCKLDQ",
+      "id": 571,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PUNPCKLQDQ",
+      "id": 572,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PUNPCKLWD",
+      "id": 573,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PUSH",
+      "id": 574,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PUSHA",
+      "id": 575,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PUSHAD",
+      "id": 576,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PUSHF",
+      "id": 577,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PUSHFD",
+      "id": 578,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PUSHFQ",
+      "id": 579,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "PXOR",
+      "id": 580,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "RCL",
+      "id": 581,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "RCPPS",
+      "id": 582,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "RCPSS",
+      "id": 583,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "RCR",
+      "id": 584,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "RDFSBASE",
+      "id": 585,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "RDGSBASE",
+      "id": 586,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "RDMSR",
+      "id": 587,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "RDPID",
+      "id": 588,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "RDPKRU",
+      "id": 589,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "RDPMC",
+      "id": 590,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "RDRAND",
+      "id": 591,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "RDSEED",
+      "id": 592,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "RDSSPD",
+      "id": 593,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "RDSSPQ",
+      "id": 594,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "RDTSC",
+      "id": 595,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "RDTSCP",
+      "id": 596,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "REP",
+      "id": 597,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "REPE",
+      "id": 598,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "REPNE",
+      "id": 599,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "REPNZ",
+      "id": 600,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "REPZ",
+      "id": 601,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "RET",
+      "id": 602,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "RETF",
+      "id": 603,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "ROL",
+      "id": 604,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "ROR",
+      "id": 605,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "RORX",
+      "id": 606,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "ROUNDPD",
+      "id": 607,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "ROUNDPS",
+      "id": 608,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "ROUNDSD",
+      "id": 609,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "ROUNDSS",
+      "id": 610,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "RSM",
+      "id": 611,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "RSQRTPS",
+      "id": 612,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "RSQRTSS",
+      "id": 613,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "RSTORSSP",
+      "id": 614,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SAHF",
+      "id": 615,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SAL",
+      "id": 616,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SAR",
+      "id": 617,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SARX",
+      "id": 618,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SAVEPREVSSP",
+      "id": 619,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SBB",
+      "id": 620,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SCAS",
+      "id": 621,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SCASB",
+      "id": 622,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SCASD",
+      "id": 623,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SCASQ",
+      "id": 624,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SCASW",
+      "id": 625,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SENDUIPI",
+      "id": 626,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SERIALIZE",
+      "id": 627,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SETA",
+      "id": 636,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SETAE",
+      "id": 632,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SETB",
+      "id": 631,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SETBE",
+      "id": 635,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SETG",
+      "id": 644,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SETGE",
+      "id": 642,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SETL",
+      "id": 641,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SETLE",
+      "id": 643,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SETNO",
+      "id": 630,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SETNP",
+      "id": 640,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SETNS",
+      "id": 638,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SETNZ",
+      "id": 634,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SETO",
+      "id": 629,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SETP",
+      "id": 639,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SETS",
+      "id": 637,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SETSSBSY",
+      "id": 628,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SETZ",
+      "id": 633,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SFENCE",
+      "id": 645,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SGDT",
+      "id": 646,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SHA1MSG1",
+      "id": 647,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SHA1MSG2",
+      "id": 648,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SHA1NEXTE",
+      "id": 649,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SHA1RNDS4",
+      "id": 650,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SHA256MSG1",
+      "id": 651,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SHA256MSG2",
+      "id": 652,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SHA256RNDS2",
+      "id": 653,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SHL",
+      "id": 654,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SHLD",
+      "id": 655,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SHLX",
+      "id": 656,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SHR",
+      "id": 657,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SHRD",
+      "id": 658,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SHRX",
+      "id": 659,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SHUFPD",
+      "id": 660,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SHUFPS",
+      "id": 661,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SIDT",
+      "id": 662,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SLDT",
+      "id": 663,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SMSW",
+      "id": 664,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SQRTPD",
+      "id": 665,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SQRTPS",
+      "id": 666,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SQRTSD",
+      "id": 667,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SQRTSS",
+      "id": 668,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "STAC",
+      "id": 669,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "STC",
+      "id": 670,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "STD",
+      "id": 671,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "STI",
+      "id": 672,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "STMXCSR",
+      "id": 673,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "STOS",
+      "id": 674,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "STOSB",
+      "id": 675,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "STOSD",
+      "id": 676,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "STOSQ",
+      "id": 677,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "STOSW",
+      "id": 678,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "STR",
+      "id": 679,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "STTILECFG",
+      "id": 680,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "STUI",
+      "id": 681,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SUB",
+      "id": 682,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SUBPD",
+      "id": 683,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SUBPS",
+      "id": 684,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SUBSD",
+      "id": 685,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SUBSS",
+      "id": 686,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SWAPGS",
+      "id": 687,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SYSCALL",
+      "id": 688,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SYSENTER",
+      "id": 689,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SYSEXIT",
+      "id": 690,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "SYSRET",
+      "id": 691,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "TDPBF16PS",
+      "id": 692,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "TDPBSSD",
+      "id": 693,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "TDPBSUD",
+      "id": 694,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "TDPBUSD",
+      "id": 695,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "TDPBUUD",
+      "id": 696,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "TEST",
+      "id": 697,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "TESTUI",
+      "id": 698,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "TILELOADD",
+      "id": 699,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "TILELOADDT1",
+      "id": 700,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "TILERELEASE",
+      "id": 701,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "TILESTORED",
+      "id": 702,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "TILEZERO",
+      "id": 703,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "TPAUSE",
+      "id": 704,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "TZCNT",
+      "id": 705,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "UCOMISD",
+      "id": 706,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "UCOMISS",
+      "id": 707,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "UD",
+      "id": 708,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "UD2",
+      "id": 1401,
+      "source": "private"
+    },
+    {
+      "name": "UIRET",
+      "id": 709,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "UMONITOR",
+      "id": 710,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "UMWAIT",
+      "id": 711,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "UNPCKHPD",
+      "id": 712,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "UNPCKHPS",
+      "id": 713,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "UNPCKLPD",
+      "id": 714,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "UNPCKLPS",
+      "id": 715,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VADDPD",
+      "id": 1156,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VADDPH",
+      "id": 716,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VADDPS",
+      "id": 1152,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VADDSD",
+      "id": 1157,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VADDSH",
+      "id": 717,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VADDSS",
+      "id": 1158,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VADDSUBPD",
+      "id": 1336,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VADDSUBPS",
+      "id": 1337,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VALIGND",
+      "id": 718,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VALIGNQ",
+      "id": 719,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VANDNPD",
+      "id": 1159,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VANDNPS",
+      "id": 1160,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VANDPD",
+      "id": 1161,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VANDPS",
+      "id": 1162,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VBLENDMPD",
+      "id": 720,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VBLENDMPS",
+      "id": 721,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VBLENDPD",
+      "id": 1326,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VBLENDPS",
+      "id": 1327,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VBLENDVPD",
+      "id": 1328,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VBLENDVPS",
+      "id": 1154,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VBROADCAST",
+      "id": 722,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VBROADCASTF128",
+      "id": 1338,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VBROADCASTI128",
+      "id": 1289,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VBROADCASTSD",
+      "id": 1339,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VBROADCASTSS",
+      "id": 1340,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCMPPD",
+      "id": 1163,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCMPPH",
+      "id": 723,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCMPPS",
+      "id": 1164,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCMPSD",
+      "id": 1165,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCMPSH",
+      "id": 724,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCMPSS",
+      "id": 1166,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCOMISD",
+      "id": 1167,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCOMISH",
+      "id": 725,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCOMISS",
+      "id": 1168,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCOMPRESSPD",
+      "id": 726,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCOMPRESSPS",
+      "id": 727,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCOMPRESSW",
+      "id": 728,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTDQ2PD",
+      "id": 1341,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTDQ2PH",
+      "id": 729,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTDQ2PS",
+      "id": 1169,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTNE2PS2BF16",
+      "id": 730,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTNEPS2BF16",
+      "id": 731,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTPD2DQ",
+      "id": 1342,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTPD2PH",
+      "id": 732,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTPD2PS",
+      "id": 1172,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTPD2QQ",
+      "id": 733,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTPD2UDQ",
+      "id": 734,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTPD2UQQ",
+      "id": 735,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTPH2DQ",
+      "id": 736,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTPH2PD",
+      "id": 737,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTPH2PS",
+      "id": 738,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTPH2PSX",
+      "id": 739,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTPH2QQ",
+      "id": 740,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTPH2UDQ",
+      "id": 741,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTPH2UQQ",
+      "id": 742,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTPH2UW",
+      "id": 743,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTPH2W",
+      "id": 744,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTPS2DQ",
+      "id": 1170,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTPS2PD",
+      "id": 1173,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTPS2PH",
+      "id": 745,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTPS2PHX",
+      "id": 746,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTPS2QQ",
+      "id": 747,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTPS2UDQ",
+      "id": 748,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTPS2UQQ",
+      "id": 749,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTQQ2PD",
+      "id": 750,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTQQ2PH",
+      "id": 751,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTQQ2PS",
+      "id": 752,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTSD2SH",
+      "id": 753,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTSD2SI",
+      "id": 1343,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTSD2SS",
+      "id": 1174,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTSD2USI",
+      "id": 754,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTSH2SD",
+      "id": 755,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTSH2SI",
+      "id": 756,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTSH2SS",
+      "id": 757,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTSH2USI",
+      "id": 758,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTSI2SD",
+      "id": 1344,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTSI2SH",
+      "id": 759,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTSI2SS",
+      "id": 1345,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTSS2SD",
+      "id": 1175,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTSS2SH",
+      "id": 760,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTSS2SI",
+      "id": 1346,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTSS2USI",
+      "id": 761,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTTPD2DQ",
+      "id": 1347,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTTPD2QQ",
+      "id": 762,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTTPD2UDQ",
+      "id": 763,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTTPD2UQQ",
+      "id": 764,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTTPH2DQ",
+      "id": 765,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTTPH2QQ",
+      "id": 766,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTTPH2UDQ",
+      "id": 767,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTTPH2UQQ",
+      "id": 768,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTTPH2UW",
+      "id": 769,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTTPH2W",
+      "id": 770,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTTPS2DQ",
+      "id": 1171,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTTPS2QQ",
+      "id": 771,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTTPS2UDQ",
+      "id": 772,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTTPS2UQQ",
+      "id": 773,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTTSD2SI",
+      "id": 1348,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTTSD2USI",
+      "id": 774,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTTSH2SI",
+      "id": 775,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTTSH2USI",
+      "id": 776,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTTSS2SI",
+      "id": 1349,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTTSS2USI",
+      "id": 777,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTUDQ2PD",
+      "id": 778,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTUDQ2PH",
+      "id": 779,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTUDQ2PS",
+      "id": 780,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTUQQ2PD",
+      "id": 781,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTUQQ2PH",
+      "id": 782,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTUQQ2PS",
+      "id": 783,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTUSI2SD",
+      "id": 784,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTUSI2SH",
+      "id": 785,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTUSI2SS",
+      "id": 786,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTUW2PH",
+      "id": 787,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VCVTW2PH",
+      "id": 788,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VDBPSADBW",
+      "id": 789,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VDIVPD",
+      "id": 1176,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VDIVPH",
+      "id": 790,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VDIVPS",
+      "id": 1177,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VDIVSD",
+      "id": 1178,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VDIVSH",
+      "id": 791,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VDIVSS",
+      "id": 1179,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VDPBF16PS",
+      "id": 792,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VDPPD",
+      "id": 1329,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VDPPS",
+      "id": 1330,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VERR",
+      "id": 793,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VERW",
+      "id": 794,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VEXPANDPD",
+      "id": 795,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VEXPANDPS",
+      "id": 796,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VEXTRACTF128",
+      "id": 797,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VEXTRACTI128",
+      "id": 798,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VEXTRACTPS",
+      "id": 1350,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFCMADDCPH",
+      "id": 799,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFCMADDCSH",
+      "id": 800,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFCMULCPH",
+      "id": 801,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFCMULCSH",
+      "id": 802,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFIXUPIMMPD",
+      "id": 803,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFIXUPIMMPS",
+      "id": 804,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFIXUPIMMSD",
+      "id": 805,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFIXUPIMMSS",
+      "id": 806,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFMADD132PD",
+      "id": 807,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFMADD132PH",
+      "id": 808,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFMADD132PS",
+      "id": 809,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFMADD132SD",
+      "id": 810,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFMADD132SH",
+      "id": 811,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFMADD132SS",
+      "id": 812,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFMADD213PD",
+      "id": 813,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFMADD213PH",
+      "id": 814,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFMADD213PS",
+      "id": 815,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFMADD213SD",
+      "id": 816,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFMADD213SH",
+      "id": 817,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFMADD213SS",
+      "id": 818,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFMADD231PD",
+      "id": 819,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFMADD231PH",
+      "id": 820,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFMADD231PS",
+      "id": 821,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFMADD231SD",
+      "id": 822,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFMADD231SH",
+      "id": 823,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFMADD231SS",
+      "id": 824,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFMADDCPH",
+      "id": 825,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFMADDCSH",
+      "id": 826,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFMADDRND231PD",
+      "id": 827,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFMADDSUB132PD",
+      "id": 828,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFMADDSUB132PH",
+      "id": 829,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFMADDSUB132PS",
+      "id": 830,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFMADDSUB213PD",
+      "id": 831,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFMADDSUB213PH",
+      "id": 832,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFMADDSUB213PS",
+      "id": 833,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFMADDSUB231PD",
+      "id": 834,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFMADDSUB231PH",
+      "id": 835,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFMADDSUB231PS",
+      "id": 836,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFMSUB132PD",
+      "id": 837,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFMSUB132PH",
+      "id": 838,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFMSUB132PS",
+      "id": 839,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFMSUB132SD",
+      "id": 840,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFMSUB132SH",
+      "id": 841,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFMSUB132SS",
+      "id": 842,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFMSUB213PD",
+      "id": 843,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFMSUB213PH",
+      "id": 844,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFMSUB213PS",
+      "id": 845,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFMSUB213SD",
+      "id": 846,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFMSUB213SH",
+      "id": 847,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFMSUB213SS",
+      "id": 848,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFMSUB231PD",
+      "id": 849,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFMSUB231PH",
+      "id": 850,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFMSUB231PS",
+      "id": 851,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFMSUB231SD",
+      "id": 852,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFMSUB231SH",
+      "id": 853,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFMSUB231SS",
+      "id": 854,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFMSUBADD132PD",
+      "id": 855,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFMSUBADD132PH",
+      "id": 856,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFMSUBADD132PS",
+      "id": 857,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFMSUBADD213PD",
+      "id": 858,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFMSUBADD213PH",
+      "id": 859,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFMSUBADD213PS",
+      "id": 860,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFMSUBADD231PD",
+      "id": 861,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFMSUBADD231PH",
+      "id": 862,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFMSUBADD231PS",
+      "id": 863,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFMULCPH",
+      "id": 864,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFMULCSH",
+      "id": 865,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFNMADD132PD",
+      "id": 866,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFNMADD132PH",
+      "id": 867,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFNMADD132PS",
+      "id": 868,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFNMADD132SD",
+      "id": 869,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFNMADD132SH",
+      "id": 870,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFNMADD132SS",
+      "id": 871,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFNMADD213PD",
+      "id": 872,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFNMADD213PH",
+      "id": 873,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFNMADD213PS",
+      "id": 874,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFNMADD213SD",
+      "id": 875,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFNMADD213SH",
+      "id": 876,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFNMADD213SS",
+      "id": 877,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFNMADD231PD",
+      "id": 878,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFNMADD231PH",
+      "id": 879,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFNMADD231PS",
+      "id": 880,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFNMADD231SD",
+      "id": 881,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFNMADD231SH",
+      "id": 882,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFNMADD231SS",
+      "id": 883,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFNMSUB132PD",
+      "id": 884,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFNMSUB132PH",
+      "id": 885,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFNMSUB132PS",
+      "id": 886,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFNMSUB132SD",
+      "id": 887,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFNMSUB132SH",
+      "id": 888,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFNMSUB132SS",
+      "id": 889,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFNMSUB213PD",
+      "id": 890,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFNMSUB213PH",
+      "id": 891,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFNMSUB213PS",
+      "id": 892,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFNMSUB213SD",
+      "id": 893,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFNMSUB213SH",
+      "id": 894,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFNMSUB213SS",
+      "id": 895,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFNMSUB231PD",
+      "id": 896,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFNMSUB231PH",
+      "id": 897,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFNMSUB231PS",
+      "id": 898,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFNMSUB231SD",
+      "id": 899,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFNMSUB231SH",
+      "id": 900,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFNMSUB231SS",
+      "id": 901,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFPCLASSPD",
+      "id": 902,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFPCLASSPH",
+      "id": 903,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFPCLASSPS",
+      "id": 904,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFPCLASSSD",
+      "id": 905,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFPCLASSSH",
+      "id": 906,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VFPCLASSSS",
+      "id": 907,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VGATHERDPD",
+      "id": 908,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VGATHERDPS",
+      "id": 909,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VGATHERQPD",
+      "id": 910,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VGATHERQPS",
+      "id": 911,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VGETEXPPD",
+      "id": 912,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VGETEXPPH",
+      "id": 913,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VGETEXPPS",
+      "id": 914,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VGETEXPSD",
+      "id": 915,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VGETEXPSH",
+      "id": 916,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VGETEXPSS",
+      "id": 917,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VGETMANTPD",
+      "id": 918,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VGETMANTPH",
+      "id": 919,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VGETMANTPS",
+      "id": 920,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VGETMANTSD",
+      "id": 921,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VGETMANTSH",
+      "id": 922,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VGETMANTSS",
+      "id": 923,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VHADDPD",
+      "id": 1180,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VHADDPS",
+      "id": 1181,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VHSUBPD",
+      "id": 1182,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VHSUBPS",
+      "id": 1183,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VINSERTF128",
+      "id": 924,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VINSERTI128",
+      "id": 925,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VINSERTPS",
+      "id": 1351,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VLDDQU",
+      "id": 1352,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VLDMXCSR",
+      "id": 1353,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VMASKMOV",
+      "id": 926,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VMASKMOVDQU",
+      "id": 1354,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VMASKMOVPD",
+      "id": 1355,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VMASKMOVPS",
+      "id": 1356,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VMAXPD",
+      "id": 1184,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VMAXPH",
+      "id": 927,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VMAXPS",
+      "id": 1185,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VMAXSD",
+      "id": 1186,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VMAXSH",
+      "id": 928,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VMAXSS",
+      "id": 1187,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VMINPD",
+      "id": 1188,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VMINPH",
+      "id": 929,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VMINPS",
+      "id": 1189,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VMINSD",
+      "id": 1190,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VMINSH",
+      "id": 930,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VMINSS",
+      "id": 1191,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VMOVAPD",
+      "id": 1192,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VMOVAPS",
+      "id": 1193,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VMOVD",
+      "id": 1194,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VMOVDDUP",
+      "id": 1357,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VMOVDQA",
+      "id": 1358,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VMOVDQA32",
+      "id": 931,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VMOVDQA64",
+      "id": 932,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VMOVDQU",
+      "id": 1359,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VMOVDQU16",
+      "id": 933,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VMOVDQU32",
+      "id": 934,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VMOVDQU64",
+      "id": 935,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VMOVDQU8",
+      "id": 936,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VMOVHLPS",
+      "id": 1201,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VMOVHPD",
+      "id": 1196,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VMOVHPS",
+      "id": 1197,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VMOVLHPS",
+      "id": 1198,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VMOVLPD",
+      "id": 1199,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VMOVLPS",
+      "id": 1200,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VMOVMSKPD",
+      "id": 1202,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VMOVMSKPS",
+      "id": 1203,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VMOVNTDQ",
+      "id": 1360,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VMOVNTDQA",
+      "id": 1361,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VMOVNTPD",
+      "id": 1335,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VMOVNTPS",
+      "id": 1334,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VMOVQ",
+      "id": 1195,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VMOVSD",
+      "id": 1204,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VMOVSH",
+      "id": 937,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VMOVSHDUP",
+      "id": 1362,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VMOVSLDUP",
+      "id": 1363,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VMOVSS",
+      "id": 1205,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VMOVUPD",
+      "id": 1206,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VMOVUPS",
+      "id": 1151,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VMOVW",
+      "id": 938,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VMPSADBW",
+      "id": 1331,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VMULPD",
+      "id": 1207,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VMULPH",
+      "id": 939,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VMULPS",
+      "id": 1208,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VMULSD",
+      "id": 1209,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VMULSH",
+      "id": 940,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VMULSS",
+      "id": 1210,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VORPD",
+      "id": 1211,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VORPS",
+      "id": 1212,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VP2INTERSECTD",
+      "id": 941,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VP2INTERSECTQ",
+      "id": 942,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPABSB",
+      "id": 1213,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPABSD",
+      "id": 1214,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPABSW",
+      "id": 1215,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPACKSSDW",
+      "id": 1364,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPACKSSWB",
+      "id": 1365,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPACKUSDW",
+      "id": 1366,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPACKUSWB",
+      "id": 1367,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPADDB",
+      "id": 1153,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPADDD",
+      "id": 1216,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPADDQ",
+      "id": 1217,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPADDSB",
+      "id": 1368,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPADDSW",
+      "id": 1369,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPADDUSB",
+      "id": 1370,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPADDUSW",
+      "id": 1371,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPADDW",
+      "id": 1218,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPALIGNR",
+      "id": 1332,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPAND",
+      "id": 1219,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPANDN",
+      "id": 1220,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPAVGB",
+      "id": 1372,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPAVGW",
+      "id": 1373,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPBLENDD",
+      "id": 943,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPBLENDMB",
+      "id": 944,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPBLENDMD",
+      "id": 945,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPBLENDMQ",
+      "id": 946,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPBLENDMW",
+      "id": 947,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPBLENDVB",
+      "id": 1155,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPBLENDW",
+      "id": 1333,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPBROADCAST",
+      "id": 948,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPBROADCASTB",
+      "id": 949,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPBROADCASTD",
+      "id": 950,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPBROADCASTM",
+      "id": 951,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPBROADCASTQ",
+      "id": 952,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPBROADCASTSD",
+      "id": 1290,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPBROADCASTSS",
+      "id": 1291,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPBROADCASTW",
+      "id": 953,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPCMPB",
+      "id": 954,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPCMPD",
+      "id": 955,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPCMPEQB",
+      "id": 1221,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPCMPEQD",
+      "id": 1222,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPCMPEQQ",
+      "id": 1223,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPCMPEQW",
+      "id": 1224,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPCMPESTRI",
+      "id": 1374,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPCMPESTRM",
+      "id": 1375,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPCMPGTB",
+      "id": 1225,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPCMPGTD",
+      "id": 1226,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPCMPGTQ",
+      "id": 1227,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPCMPGTW",
+      "id": 1228,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPCMPISTRI",
+      "id": 1376,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPCMPISTRM",
+      "id": 1377,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPCMPQ",
+      "id": 956,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPCMPUB",
+      "id": 957,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPCMPUD",
+      "id": 958,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPCMPUQ",
+      "id": 959,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPCMPUW",
+      "id": 960,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPCMPW",
+      "id": 961,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPCOMPRESSB",
+      "id": 962,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPCOMPRESSD",
+      "id": 963,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPCOMPRESSQ",
+      "id": 964,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPCONFLICTD",
+      "id": 965,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPCONFLICTQ",
+      "id": 966,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPDPBUSD",
+      "id": 967,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPDPBUSDS",
+      "id": 968,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPDPWSSD",
+      "id": 969,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPDPWSSDS",
+      "id": 970,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPERM2F128",
+      "id": 971,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPERM2I128",
+      "id": 972,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPERMB",
+      "id": 973,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPERMD",
+      "id": 974,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPERMI2B",
+      "id": 975,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPERMI2D",
+      "id": 976,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPERMI2PD",
+      "id": 977,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPERMI2PS",
+      "id": 978,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPERMI2Q",
+      "id": 979,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPERMI2W",
+      "id": 980,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPERMILPD",
+      "id": 981,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPERMILPS",
+      "id": 982,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPERMPD",
+      "id": 983,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPERMPS",
+      "id": 984,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPERMQ",
+      "id": 985,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPERMT2B",
+      "id": 986,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPERMT2D",
+      "id": 987,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPERMT2PD",
+      "id": 988,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPERMT2PS",
+      "id": 989,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPERMT2Q",
+      "id": 990,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPERMT2W",
+      "id": 991,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPERMW",
+      "id": 992,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPEXPANDB",
+      "id": 993,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPEXPANDD",
+      "id": 994,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPEXPANDQ",
+      "id": 995,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPEXPANDW",
+      "id": 996,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPEXTRB",
+      "id": 1378,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPEXTRD",
+      "id": 1379,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPEXTRQ",
+      "id": 1380,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPEXTRW",
+      "id": 1381,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPGATHERDD",
+      "id": 997,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPGATHERDQ",
+      "id": 998,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPGATHERQD",
+      "id": 999,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPGATHERQQ",
+      "id": 1000,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPHADDD",
+      "id": 1292,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPHADDSW",
+      "id": 1293,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPHADDW",
+      "id": 1294,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPHMINPOSUW",
+      "id": 1295,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPHSUBD",
+      "id": 1296,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPHSUBSW",
+      "id": 1297,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPHSUBW",
+      "id": 1298,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPINSRB",
+      "id": 1382,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPINSRD",
+      "id": 1383,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPINSRQ",
+      "id": 1384,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPINSRW",
+      "id": 1385,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPLZCNTD",
+      "id": 1001,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPLZCNTQ",
+      "id": 1002,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMADD52HUQ",
+      "id": 1003,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMADD52LUQ",
+      "id": 1004,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMADDUBSW",
+      "id": 1301,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMADDWD",
+      "id": 1386,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMASKMOV",
+      "id": 1005,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMASKMOVD",
+      "id": 1299,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMASKMOVQ",
+      "id": 1300,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMAXSB",
+      "id": 1302,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMAXSD",
+      "id": 1303,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMAXSW",
+      "id": 1387,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMAXUB",
+      "id": 1304,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMAXUD",
+      "id": 1305,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMAXUW",
+      "id": 1388,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMINSB",
+      "id": 1306,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMINSD",
+      "id": 1307,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMINSW",
+      "id": 1389,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMINUB",
+      "id": 1308,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMINUD",
+      "id": 1309,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMINUW",
+      "id": 1390,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMOVB2M",
+      "id": 1006,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMOVD2M",
+      "id": 1007,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMOVDB",
+      "id": 1008,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMOVDW",
+      "id": 1009,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMOVM2B",
+      "id": 1010,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMOVM2D",
+      "id": 1011,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMOVM2Q",
+      "id": 1012,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMOVM2W",
+      "id": 1013,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMOVMSKB",
+      "id": 1229,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMOVQ2M",
+      "id": 1014,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMOVQB",
+      "id": 1015,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMOVQD",
+      "id": 1016,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMOVQW",
+      "id": 1017,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMOVSDB",
+      "id": 1018,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMOVSDW",
+      "id": 1019,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMOVSQB",
+      "id": 1020,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMOVSQD",
+      "id": 1021,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMOVSQW",
+      "id": 1022,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMOVSWB",
+      "id": 1023,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMOVSXBD",
+      "id": 1310,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMOVSXBQ",
+      "id": 1311,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMOVSXBW",
+      "id": 1312,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMOVSXDQ",
+      "id": 1313,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMOVSXWD",
+      "id": 1314,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMOVSXWQ",
+      "id": 1315,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMOVUSDB",
+      "id": 1024,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMOVUSDW",
+      "id": 1025,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMOVUSQB",
+      "id": 1026,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMOVUSQD",
+      "id": 1027,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMOVUSQW",
+      "id": 1028,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMOVUSWB",
+      "id": 1029,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMOVW2M",
+      "id": 1030,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMOVWB",
+      "id": 1031,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMOVZXBD",
+      "id": 1316,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMOVZXBQ",
+      "id": 1317,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMOVZXBW",
+      "id": 1318,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMOVZXDQ",
+      "id": 1319,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMOVZXWD",
+      "id": 1320,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMOVZXWQ",
+      "id": 1321,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMULDQ",
+      "id": 1391,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMULHRSW",
+      "id": 1322,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMULHUW",
+      "id": 1230,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMULHW",
+      "id": 1231,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMULLD",
+      "id": 1232,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMULLW",
+      "id": 1233,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMULTISHIFTQB",
+      "id": 1032,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPMULUDQ",
+      "id": 1234,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPOPCNT",
+      "id": 1033,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPOR",
+      "id": 1235,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPROLD",
+      "id": 1034,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPROLQ",
+      "id": 1035,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPROLVD",
+      "id": 1036,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPROLVQ",
+      "id": 1037,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPRORD",
+      "id": 1038,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPRORQ",
+      "id": 1039,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPRORVD",
+      "id": 1040,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPRORVQ",
+      "id": 1041,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPSADBW",
+      "id": 1392,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPSCATTERDD",
+      "id": 1042,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPSCATTERDQ",
+      "id": 1043,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPSCATTERQD",
+      "id": 1044,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPSCATTERQQ",
+      "id": 1045,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPSHLD",
+      "id": 1046,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPSHLDV",
+      "id": 1047,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPSHRD",
+      "id": 1048,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPSHRDV",
+      "id": 1049,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPSHUFB",
+      "id": 1236,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPSHUFBITQMB",
+      "id": 1050,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPSHUFD",
+      "id": 1237,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPSHUFHW",
+      "id": 1238,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPSHUFLW",
+      "id": 1239,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPSIGNB",
+      "id": 1323,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPSIGND",
+      "id": 1324,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPSIGNW",
+      "id": 1325,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPSLLD",
+      "id": 1240,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPSLLDQ",
+      "id": 1241,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPSLLQ",
+      "id": 1242,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPSLLVD",
+      "id": 1051,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPSLLVQ",
+      "id": 1052,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPSLLVW",
+      "id": 1053,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPSLLW",
+      "id": 1243,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPSRAD",
+      "id": 1244,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPSRAVD",
+      "id": 1054,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPSRAVQ",
+      "id": 1055,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPSRAVW",
+      "id": 1056,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPSRAW",
+      "id": 1245,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPSRLD",
+      "id": 1246,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPSRLDQ",
+      "id": 1247,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPSRLQ",
+      "id": 1248,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPSRLVD",
+      "id": 1057,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPSRLVQ",
+      "id": 1058,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPSRLVW",
+      "id": 1059,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPSRLW",
+      "id": 1249,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPSUBB",
+      "id": 1250,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPSUBD",
+      "id": 1251,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPSUBQ",
+      "id": 1252,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPSUBSB",
+      "id": 1393,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPSUBSW",
+      "id": 1394,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPSUBUSB",
+      "id": 1395,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPSUBUSW",
+      "id": 1396,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPSUBW",
+      "id": 1253,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPTERNLOGD",
+      "id": 1060,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPTERNLOGQ",
+      "id": 1061,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPTEST",
+      "id": 1397,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPTESTMB",
+      "id": 1062,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPTESTMD",
+      "id": 1063,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPTESTMQ",
+      "id": 1064,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPTESTMW",
+      "id": 1065,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPTESTNMB",
+      "id": 1066,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPTESTNMD",
+      "id": 1067,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPTESTNMQ",
+      "id": 1068,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPTESTNMW",
+      "id": 1069,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPUNPCKHBW",
+      "id": 1254,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPUNPCKHDQ",
+      "id": 1255,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPUNPCKHQDQ",
+      "id": 1256,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPUNPCKHWD",
+      "id": 1257,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPUNPCKLBW",
+      "id": 1258,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPUNPCKLDQ",
+      "id": 1259,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPUNPCKLQDQ",
+      "id": 1260,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPUNPCKLWD",
+      "id": 1261,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VPXOR",
+      "id": 1262,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VRANGEPD",
+      "id": 1070,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VRANGEPS",
+      "id": 1071,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VRANGESD",
+      "id": 1072,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VRANGESS",
+      "id": 1073,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VRCP14PD",
+      "id": 1074,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VRCP14PS",
+      "id": 1075,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VRCP14SD",
+      "id": 1076,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VRCP14SS",
+      "id": 1077,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VRCPPH",
+      "id": 1078,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VRCPPS",
+      "id": 1267,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VRCPSH",
+      "id": 1079,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VRCPSS",
+      "id": 1268,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VREDUCEPD",
+      "id": 1080,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VREDUCEPH",
+      "id": 1081,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VREDUCEPS",
+      "id": 1082,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VREDUCESD",
+      "id": 1083,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VREDUCESH",
+      "id": 1084,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VREDUCESS",
+      "id": 1085,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VRNDSCALEPD",
+      "id": 1086,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VRNDSCALEPH",
+      "id": 1087,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VRNDSCALEPS",
+      "id": 1088,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VRNDSCALESD",
+      "id": 1089,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VRNDSCALESH",
+      "id": 1090,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VRNDSCALESS",
+      "id": 1091,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VROUNDPD",
+      "id": 1263,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VROUNDPS",
+      "id": 1264,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VROUNDSD",
+      "id": 1265,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VROUNDSS",
+      "id": 1266,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VRSQRT14PD",
+      "id": 1092,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VRSQRT14PS",
+      "id": 1093,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VRSQRT14SD",
+      "id": 1094,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VRSQRT14SS",
+      "id": 1095,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VRSQRTPH",
+      "id": 1096,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VRSQRTPS",
+      "id": 1269,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VRSQRTSH",
+      "id": 1097,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VRSQRTSS",
+      "id": 1270,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VSCALEFPD",
+      "id": 1098,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VSCALEFPH",
+      "id": 1099,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VSCALEFPS",
+      "id": 1100,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VSCALEFSD",
+      "id": 1101,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VSCALEFSH",
+      "id": 1102,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VSCALEFSS",
+      "id": 1103,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VSCATTERDPD",
+      "id": 1104,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VSCATTERDPS",
+      "id": 1105,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VSCATTERQPD",
+      "id": 1106,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VSCATTERQPS",
+      "id": 1107,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VSHUFPD",
+      "id": 1271,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VSHUFPS",
+      "id": 1272,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VSQRTPD",
+      "id": 1273,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VSQRTPH",
+      "id": 1108,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VSQRTPS",
+      "id": 1274,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VSQRTSD",
+      "id": 1275,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VSQRTSH",
+      "id": 1109,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VSQRTSS",
+      "id": 1276,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VSTMXCSR",
+      "id": 1398,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VSUBPD",
+      "id": 1277,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VSUBPH",
+      "id": 1110,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VSUBPS",
+      "id": 1278,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VSUBSD",
+      "id": 1279,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VSUBSH",
+      "id": 1111,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VSUBSS",
+      "id": 1280,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VTESTPD",
+      "id": 1112,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VTESTPS",
+      "id": 1113,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VUCOMISD",
+      "id": 1281,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VUCOMISH",
+      "id": 1114,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VUCOMISS",
+      "id": 1282,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VUNPCKHPD",
+      "id": 1283,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VUNPCKHPS",
+      "id": 1284,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VUNPCKLPD",
+      "id": 1285,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VUNPCKLPS",
+      "id": 1286,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VXORPD",
+      "id": 1287,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VXORPS",
+      "id": 1288,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VZEROALL",
+      "id": 1115,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "VZEROUPPER",
+      "id": 1116,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "WAIT",
+      "id": 1117,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "WBINVD",
+      "id": 1118,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "WBNOINVD",
+      "id": 1119,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "WRFSBASE",
+      "id": 1120,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "WRGSBASE",
+      "id": 1121,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "WRMSR",
+      "id": 1122,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "WRPKRU",
+      "id": 1123,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "WRSSD",
+      "id": 1124,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "WRSSQ",
+      "id": 1125,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "WRUSSD",
+      "id": 1126,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "WRUSSQ",
+      "id": 1127,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "XABORT",
+      "id": 1128,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "XACQUIRE",
+      "id": 1129,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "XADD",
+      "id": 1130,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "XBEGIN",
+      "id": 1131,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "XCHG",
+      "id": 1132,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "XEND",
+      "id": 1133,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "XGETBV",
+      "id": 1134,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "XLAT",
+      "id": 1135,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "XLATB",
+      "id": 1136,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "XOR",
+      "id": 1137,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "XORPD",
+      "id": 1138,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "XORPS",
+      "id": 1139,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "XRELEASE",
+      "id": 1140,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "XRESLDTRK",
+      "id": 1141,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "XRSTOR",
+      "id": 1142,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "XRSTORS",
+      "id": 1143,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "XSAVE",
+      "id": 1144,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "XSAVEC",
+      "id": 1145,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "XSAVEOPT",
+      "id": 1146,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "XSAVES",
+      "id": 1147,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "XSETBV",
+      "id": 1148,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "XSUSLDTRK",
+      "id": 1149,
+      "source": "xendiza.OpcodeId"
+    },
+    {
+      "name": "XTEST",
+      "id": 1150,
+      "source": "xendiza.OpcodeId"
+    }
+  ],
+  "aliases": {
+    "CMOVB": "CMOVB",
+    "CMOVBE": "CMOVBE",
+    "CMOVL": "CMOVL",
+    "CMOVLE": "CMOVLE",
+    "CMOVNB": "CMOVAE",
+    "CMOVNBE": "CMOVA",
+    "CMOVNL": "CMOVGE",
+    "CMOVNLE": "CMOVG",
+    "CMOVNO": "CMOVNO",
+    "CMOVNP": "CMOVNP",
+    "CMOVNS": "CMOVNS",
+    "CMOVNZ": "CMOVNZ",
+    "CMOVO": "CMOVO",
+    "CMOVP": "CMOVP",
+    "CMOVS": "CMOVS",
+    "CMOVZ": "CMOVZ",
+    "JB": "JB",
+    "JBE": "JBE",
+    "JL": "JL",
+    "JLE": "JLE",
+    "JNB": "JAE",
+    "JNBE": "JA",
+    "JNL": "JGE",
+    "JNLE": "JG",
+    "JNO": "JNO",
+    "JNP": "JNP",
+    "JNS": "JNS",
+    "JNZ": "JNZ",
+    "JO": "JO",
+    "JP": "JP",
+    "JS": "JS",
+    "JZ": "JZ",
+    "SETB": "SETB",
+    "SETBE": "SETBE",
+    "SETL": "SETL",
+    "SETLE": "SETLE",
+    "SETNB": "SETAE",
+    "SETNBE": "SETA",
+    "SETNL": "SETGE",
+    "SETNLE": "SETG",
+    "SETNO": "SETNO",
+    "SETNP": "SETNP",
+    "SETNS": "SETNS",
+    "SETNZ": "SETNZ",
+    "SETO": "SETO",
+    "SETP": "SETP",
+    "SETS": "SETS",
+    "SETZ": "SETZ"
+  }
+}

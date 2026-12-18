@@ -42,6 +42,56 @@ from zydis_audit.witness import (
 )
 
 
+def _baseline_view(summary: dict[str, Any]) -> dict[str, Any]:
+    """Select the durable five-slot result fields for baseline comparison."""
+    return {
+        "candidate_count": summary["candidate_count"],
+        "outcomes": summary["outcomes"],
+        "by_mode": {
+            mode_id: {
+                "candidate_count": info["candidate_count"],
+                "outcomes": info["outcomes"],
+            }
+            for mode_id, info in summary["by_mode"].items()
+        },
+        "excluded_branches": summary["excluded_branches"],
+        "excluded_by_reason": summary["excluded_by_reason"],
+        "negative_probes": {
+            key: summary["negative_probes"][key]
+            for key in (
+                "total", "by_kind", "outcomes", "reference_status",
+                "false_acceptance_count",
+            )
+        },
+    }
+
+
+def _baseline_differences(previous: Any, current: Any,
+                          prefix: str = "") -> list[dict[str, Any]]:
+    if isinstance(previous, dict) and isinstance(current, dict):
+        differences: list[dict[str, Any]] = []
+        for key in sorted(set(previous) | set(current)):
+            name = f"{prefix}.{key}" if prefix else key
+            if key not in previous:
+                differences.append({
+                    "field": name, "change": "added",
+                    "previous": None, "current": current[key],
+                })
+            elif key not in current:
+                differences.append({
+                    "field": name, "change": "removed",
+                    "previous": previous[key], "current": None,
+                })
+            else:
+                differences.extend(
+                    _baseline_differences(previous[key], current[key], name))
+        return differences
+    if previous != current:
+        return [{
+            "field": prefix, "change": "changed",
+            "previous": previous, "current": current,
+        }]
+    return []
 def profile_mode(profile: dict[str, Any]) -> int:
     machine_mode = profile.get("machine_mode", "")
     if machine_mode.endswith("LEGACY_32"):
@@ -668,6 +718,32 @@ def run_audit(args: argparse.Namespace) -> int:
             json.dump(baseline, file, indent=2, sort_keys=True)
             file.write("\n")
 
+    if args.compare_baseline is not None:
+        previous = _baseline_view(json.loads(
+            args.compare_baseline.read_text(encoding="utf-8")
+        ))
+        current = _baseline_view(coverage["summary"])
+        differences = _baseline_differences(previous, current)
+        comparison = {
+            "schema": 1,
+            "baseline": str(args.compare_baseline),
+            "previous": previous,
+            "current": current,
+            "changed": bool(differences),
+            "differences": differences,
+        }
+        comparison_path = output_dir / "baseline_comparison.json"
+        comparison_path.write_text(
+            json.dumps(comparison, indent=2, sort_keys=True) + "\n",
+            encoding="utf-8", newline="\n",
+        )
+        print(
+            f"[audit] baseline comparison: "
+            f"{'changed' if differences else 'identical'} "
+            f"({len(differences)} field differences); see {comparison_path}",
+            file=sys.stderr,
+        )
+
     summary = coverage["summary"]
     outcomes = summary["outcomes"]
     print(
@@ -692,6 +768,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--harness", type=Path)
     parser.add_argument("--seed", type=int)
     parser.add_argument("--write-baseline", type=Path)
+    parser.add_argument("--compare-baseline", type=Path)
     args = parser.parse_args(argv)
     try:
         return run_audit(args)

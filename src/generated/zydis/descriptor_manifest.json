@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "generator": "generate_zydis_descriptors.py",
+  "generator_version": 1,
+  "normalization_version": 2,
+  "rules": {
+    "sha256": "a997ffa1e514fc6a4b83e8289571036b4dec82d005c2d07f5911738212ae8281",
+    "records": {
+      "definition": 7919,
+      "operand": 7947,
+      "path": 16901
+    }
+  },
+  "reference": {
+    "zydis": "a2278f1d254e492f6a6b39f6cb5d1f5d515659dc",
+    "zycore": "0b2432ced0884fd152b471d97ecf0258ff4d859f",
+    "zydis_license": "MIT OR Apache-2.0",
+    "zycore_license": "MIT"
+  },
+  "policy": {
+    "raw_mnemonics": 90,
+    "canonical_mnemonics": 90,
+    "encoding": "LEGACY",
+    "sha256": "cee3f030f466a1f7af0a2f9fdca9300379b5b56ebfad936bca6be1606cbc0dbe"
+  },
+  "constraints_sha256": "ac3dc8967cdaea325aa173da02d04f6983acdb81d2bb606cd2204d2b3bc38abe",
+  "isa_registry_sha256": "1f102ae0d36634936d12d64cc5ebe8bb92cad756746effcf005179f412de2aa2",
+  "instruction_mapping_sha256": "743da109c885d5a11bffe128b6fa03eb2c2afa2f198eec031bcfb998712fa974",
+  "tables": {
+    "selectors": 6488,
+    "layouts": 15,
+    "leaves": 1135,
+    "rules": 21096,
+    "full_recipes": 875,
+    "isa_recipes": 15840,
+    "operand_assignments": 55,
+    "pages": 3128
+  },
+  "profile_constraints": {
+    "modes": [
+      32,
+      64
+    ],
+    "max_length": 15
+  }
+}

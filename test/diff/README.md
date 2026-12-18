@@ -190,6 +190,182 @@ that a branch is unreachable.
   `zydis_inventory.csv`), confirming determinism. The compact result is stored
   separately in `test/data/zydis_audit_pack_result_token.json`.
 
+## Zydis instruction descriptors (opt-in, test-only)
+
+The descriptor snapshot under `src/generated/zydis/` is generated offline from
+the portable pre-merge rule export and deployed tables. It is an isolated,
+test-only consumer: normal library builds do not compile it or include the
+generator, rule export, Lendiza checkout, or Zydis sources. The private
+resolver accepts only mode and input bytes and performs its own selection,
+validation and length calculation. It links neither Xendiza's decoder nor
+Zydis.
+
+### Export and transfer
+
+Produce the portable export in a separate Lendiza checkout using the pinned
+Zydis source:
+
+```bat
+python scripts/export_zydis_rules.py --zydis C:/devdrv/tmp/xendiza-audit/zydis ^
+    --out build/zydis-export/zydis-rules-v2.jsonl
+```
+
+Copy that single JSONL file anywhere outside the Lendiza tree, for example to
+`exports/zydis-rules-v2.jsonl`. Xendiza accepts its path through
+`XENDIZA_ZYDIS_RULES` or `--rules`; it never discovers a sibling Lendiza
+checkout. The build verifies the producer (`lendiza.rules`), schema version,
+pinned export digest, revisions, profiles, record references and metadata.
+The pinned digest and source revisions live in
+`test/diff/generate_zydis_descriptors.py` and are repeated with the file
+digests in `test/data/zydis_audit_manifest.json`.
+
+The reviewed input files are:
+
+- `test/data/zydis_descriptor_policy.json` — the exact raw `LEGACY` mnemonic
+  allowlist (90 names); canonical aliases never substitute for raw names.
+- `test/data/zydis_descriptor_isa_registry.json` — the append-only exact
+  ISA-set ID registry shared by both tiers.
+- `test/data/zydis_descriptor_constraints.json` and
+  `test/data/zydis_descriptor_mapping.json` — reviewed selector constraints
+  and path-to-form evidence used to reconcile the export with the M0 audit.
+
+The generated directory contains the resolver header, `descriptor_tables.inc`,
+the policy and registry copies, provenance (`descriptor_manifest.json`) and
+the upstream license notices. Bulk rules, source-path mappings, exclusion
+evidence and verification reports stay in the build directory. To transfer the
+snapshot, copy `src/generated/zydis/` verbatim; no generator or Lendiza
+checkout is needed to build the library.
+
+### Configure, generate and verify
+
+Configure an audit build with the copied export and the pinned Zydis checkout:
+
+```bat
+call "C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars64.bat"
+cmake -S . -B build-audit -G Ninja -DCMAKE_BUILD_TYPE=Release ^
+      -DXENDIZA_BUILD_ZYDIS_AUDIT=ON ^
+      -DXENDIZA_ZYDIS_SOURCE_DIR=C:/devdrv/tmp/xendiza-audit/zydis ^
+      -DXENDIZA_ZYDIS_RULES=C:/path/to/exports/zydis-rules-v2.jsonl
+cmake --build build-audit --target xendiza_diff_harness ^
+      xendiza_zydis_reference xendiza_zydis_trace ^
+      xendiza_zydis_descriptor_probe
+python test/diff/audit_zydis.py --build-dir build-audit
+```
+
+Passing `XENDIZA_ZYDIS_RULES` registers the descriptor CTests. Without it,
+normal and audit builds skip them and require no rule export. The read-only
+freshness check is the default; only `--write` stages, compile-checks and
+runs embedded probes followed by the complete independent descriptor verifier
+against the staged files. Use the configured audit build directory containing
+the helpers and inventory above. Missing inputs or failed checks stop publication.
+The generator backs up every managed file with SHA-256 verification and
+restores the complete previous snapshot if publication fails:
+
+```bat
+python test/diff/generate_zydis_descriptors.py --rules C:/path/to/exports/zydis-rules-v2.jsonl --build-dir build-audit --check
+python test/diff/generate_zydis_descriptors.py --rules C:/path/to/exports/zydis-rules-v2.jsonl --build-dir build-audit --write
+```
+
+Run the registered checks:
+
+```bat
+ctest --test-dir build-audit -R xendiza_zydis_descriptor --output-on-failure
+```
+
+- `xendiza_zydis_descriptor_unit` checks policy exactness, policy-diff
+  evidence, metadata diagnostics, selector normalization/dropped selectors,
+  Python REX prefix ordering, and injected backup/publication failures.
+  A staged 64-bit-only decoder
+  fault must block publication without changing the previous snapshot.
+- `xendiza_zydis_descriptor_publication` modifies a temporary staged header
+  after the smoke probe passes. It requires the independent verifier to
+  report the exact header mismatch before publication can begin and compares
+  the previous snapshot and manifest byte-for-byte.
+- `xendiza_zydis_descriptor_check` regenerates in the build tree and compares
+  every managed artifact byte-for-byte without modifying the source tree.
+- `xendiza_zydis_descriptor_verify` depends on the full audit run, replays the
+  pinned inventory through the independent probe, checks both directions of
+  key reconciliation, exact lengths, ISA IDs, tiers, ordered operands,
+  rejected negative probes, allowed/required/forbidden EVEX-mask fixtures
+  (including register versus memory zeroing), high vector source registers,
+  VSIB and reserved source fields, REX ordering and comparison fault guards.
+  It also compares 56,381 distinct vector prefix mutations against Zydis,
+  checking acceptance, length, exact ISA-only words and isolated errors;
+  it writes
+  `descriptor-verification.json` and `descriptor-verification-path-evidence.json`.
+  The latter covers every one of the 16,901 pre-merge paths: reachable paths
+  carry candidate/positive-row evidence, while excluded paths carry the
+  longest matched raw selector prefix, exclusion reason and all matching table
+  row indices. Missing, duplicate or contradictory evidence fails the check.
+- `xendiza_zydis_descriptor_measure` compiles the tiered tables and the
+  build-only all-full five-slot control with identical compiler settings and
+  checks validation field width and contiguous page offsets through the last
+  rule in both tables, and writes the breakdown to `descriptor-footprint.json`.
+
+Measured with MSVC 14.44.35207 (`/O2 /std:c++20 /EHsc`) from the pinned export:
+the tiered runtime tables are 401,488 bytes versus 1,488,734 bytes for the
+all-full control, saving 1,087,246 bytes. The breakdown is selectors
+12,976/78,428, layouts 150/150, leaves 4,540/52,824, rules 337,536/1,122,400,
+recipes 8,750/184,884, and pages 37,536/50,048 bytes (tiered/control).
+Both variants store 32-bit validation flags. The control uses a 32-bit
+page start index to address its 70,150 rules. The tiered table has 21,096
+rules and uses a 16-bit index.
+Registry files are 150,304/216,360 bytes and are not linked into the resolver.
+Compile time was 0.891 s versus 2.500 s, and the control contains no ISA-only
+operand recipe.
+
+Expected pinned totals are 18,977 positive rows (16,216 base keys), 20,322
+negative probes, zero false successes, 821/8,185 full/ISA-only legacy-32
+forms and 973/8,998 full/ISA-only long-64 forms. The native probe is built
+from only `descriptor_resolver.hpp` and `descriptor_tables.inc`; it has no
+Xendiza or Zydis link dependency. A separate build directory regenerated from
+the same inputs must produce byte-identical files.
+
+Xendiza's selector-exclusion inventory has 641 paths, while Lendiza's witness
+report separately rejects 1,165 paths. The totals intentionally use different
+accounting categories and are not copied from one another. Xendiza excludes
+407 MVEX paths that require long mode, 80 address-size selector 2 paths that
+require long mode, 76 fixed VEX2-field paths, 43 REX paths that require long
+mode, 31 operand-size selector 2 paths that require long mode, 2 unreachable
+mandatory-prefix fallbacks and 2 prefix-contradiction paths (641 total).
+Lendiza additionally reports witness-search rejections such as 397 fixed-`vl2`
+MVEX paths, 116 unselected mandatory-prefix row-0 paths, 19 LOCK semantic
+rejections, 24 OSZ=2 paths outside long mode, 74 C5 VEX W-bit paths and other
+family-specific cases (1,165 total). The 524-path difference therefore remains
+in Xendiza's candidate set and is resolved by independent traversal and
+runtime outcomes instead of being silently dropped.
+
+The path evidence sidecar accounts for all 16,901 raw paths: every path has
+either independent candidate/positive-row evidence or the longest matched
+selector prefix, exclusion reason and every matching raw table-row index.
+Missing, duplicate, contradictory or incomplete evidence fails verification.
+
+### Updating the snapshot
+
+A Zydis or Zycore upgrade requires an explicit reviewed change, not a silent
+baseline refresh. In the external Lendiza checkout, update and clean the
+pinned Zydis source, then regenerate `zydis-rules-v2.jsonl`. Review rule-count
+and digest changes, update the pinned revisions and export hash in the
+generator and audit manifest, and review selector constraints, ISA registry
+assignments and path mappings. ISA and instruction identifiers are
+append-only; aliases and tier membership come only from the reviewed policy.
+Regenerate the independent raw M0 audit and baseline separately, run
+`--write`, then run the descriptor CTests and the full audit comparison. A
+changed baseline, unexplained key difference or new metadata gap must be
+resolved before publication.
+
+### Production migration boundary
+
+This change publishes the isolated resolver/tables only for verification. It
+does not replace Xendiza's public decode API, change the five-slot result
+token, remove SSE/AVX operand recipes or alter existing decode outcomes. A
+separate follow-up must migrate the C/C++ word layout, tier accessors, error
+handling, public tests and affected ISA contracts together, remove superseded
+SIMD operand tables, and document that previously supported non-allowlisted
+instructions return only length and ISA. Roll out by encoding family with
+differential and performance checks; revert the snapshot and tooling together
+if needed.
+
 ### Follow-up gaps by milestone
 
 | Follow-up | Outstanding tuples | Breakdown |
